@@ -121,11 +121,20 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 .tbtn.soft{ width:68px; height:68px; font-size:15px; background:rgba(255,248,232,.88); border:2px solid rgba(255,255,255,.72); }
 .tbtn:active{ transform:scale(.94); filter:brightness(1.06); }
 .tbtn.soft.ready{ box-shadow:0 0 0 3px rgba(255,220,120,.6), 0 6px 16px rgba(30,20,5,.35); }
+/* v10: 오른쪽 버튼 두 칸(줍기·놓기 / 내려놓기) + 베기 */
+#tStack{ display:flex; flex-direction:column; gap:10px; align-items:center; pointer-events:none; }
+.tbtn.soft.small{ font-size:12.5px; letter-spacing:-0.05em; }
+.tbtn.soft.off{ opacity:.4; filter:grayscale(.55); }
+.tbtn.soft.hot{ box-shadow:0 0 0 3px rgba(150,224,255,.62), 0 6px 16px rgba(30,20,5,.35); }
 #stage.short #joy{ width:104px; height:104px; bottom:max(14px, env(safe-area-inset-bottom)); }
 #stage.short #joyKnob{ width:46px; height:46px; }
 #stage.short #tRight{ bottom:max(14px, env(safe-area-inset-bottom)); }
 #stage.short .tbtn.main{ width:82px; height:82px; font-size:17px; }
 #stage.short .tbtn.soft{ width:62px; height:62px; font-size:14px; }
+#stage.short .tbtn.soft.small{ font-size:11.5px; }
+#stage.short #tStack{ gap:8px; }
+#stage.narrow #tRight{ gap:8px; right:max(12px, env(safe-area-inset-right)); }
+#stage.narrow #tStack{ gap:8px; }
 
 /* ---------- Title ---------- */
 #title{ position:absolute; inset:0; z-index:40; display:flex; align-items:flex-start; justify-content:flex-start; pointer-events:auto; touch-action:manipulation;
@@ -242,14 +251,17 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
   <div id="touchUI">
     <div id="joy"><div id="joyKnob"></div></div>
     <div id="tRight">
-      <button id="btnPut" class="tbtn soft" type="button">줍기</button>
+      <div id="tStack">
+        <button id="btnPut" class="tbtn soft" type="button">줍기</button>
+        <button id="btnDrop" class="tbtn soft small off" type="button">내려놓기</button>
+      </div>
       <button id="btnChop" class="tbtn main" type="button">베기</button>
     </div>
   </div>
 
   <div id="title">
     <div id="titleCard">
-      <div id="titleKicker">로우폴리 3D 벌목 · 섬 건설 · v9</div>
+      <div id="titleKicker">로우폴리 3D 벌목 · 섬 건설 · v10</div>
       <h1 id="gameTitle">나무섬 3D</h1>
       <p id="titleSub">세 개의 섬, 205그루의 나무, 2,353통나무, 60,000원의 꿈</p>
       <div id="titleBtns">
@@ -258,9 +270,9 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
       </div>
       <div id="saveSummary"></div>
       <div id="titleTips">
-        <div class="tip-desk">WASD 이동 · 마우스만 올려도 둘러보기(클릭 고정, 화면 좌우 끝은 계속 회전) · 클릭/Space 베기 · E 줍기/놓기 · B 상점 · M 소리 · F 전체화면</div>
-        <div class="tip-touch">왼쪽 스틱 이동 · 화면 드래그로 둘러보기 · 베기 / 줍기·놓기 버튼</div>
-        <div>나무를 베고 통나무를 두 손으로 최대 3개까지 들고 날라 건설 형태에 하나씩 놓아 10단계 건물을 완성하세요!</div>
+        <div class="tip-desk">WASD 이동 · 마우스만 올려도 둘러보기(클릭 고정, 화면 좌우 끝은 계속 회전) · 클릭/Space 베기 · E 줍기/놓기 · Q 한 개 내려놓기 · B 상점 · M 소리 · F 전체화면</div>
+        <div class="tip-touch">왼쪽 스틱 이동 · 화면 드래그로 둘러보기 · 베기 / 줍기·놓기 / 내려놓기 버튼</div>
+        <div>나무를 베고 통나무를 날라 건설 형태에 하나씩 놓아 10단계 건설! 맨손 3 → 나무 지게 6 → 나무 손수레 12 → 철제 카트 20 → 대형 수레 32 → 픽업 트럭 50개</div>
       </div>
     </div>
     <button id="btnRotTitle" class="hbtn hidden" type="button">가로</button>
@@ -425,14 +437,16 @@ const STAGES = [
   { name: '천공의 누각',         need: 1000, reward: 32000, x: 0,    z: -152,   island: 2, rotY: 0.785 },
 ];
 
-const CARRY_CAP = [3, 6, 15, 28, 50];
-const MAGNET_R = [3.4, 5.2, 7.5, 10.5, 14.5];
+/* v10: 맨손 → 나무 지게 → 나무 손수레 → 철제 카트 → 대형 수레 → 픽업 트럭 (운반 비용 합 15,000원) */
+const CARRY_CAP = [3, 6, 12, 20, 32, 50];
+const MAGNET_R = [3.4, 4.6, 6.0, 8.0, 10.5, 14.5];
+const SAVE_CARRY_V = 2;   /* v10 저장의 운반 단계 인코딩 버전 */
 /* v5: 수동 줍기 / 수동 놓기 범위 */
 const PICKUP_R = 4.5;
 const PLACE_R = 6.5;
 const REST_Y = 0.24;
 const TOOL_NAMES = ['낡은 돌도끼', '철도끼', '쌍날 도끼', '황금 도끼', '전기톱'];
-const CARRY_NAMES = ['맨손', '나무 손수레', '철제 카트', '대형 수레', '픽업 트럭'];
+const CARRY_NAMES = ['맨손', '나무 지게', '나무 손수레', '철제 카트', '대형 수레', '픽업 트럭'];
 const TOOL_DMG = [1.0, 2.2, 4.0, 7.0];
 const SAW_DPS = 16.0;
 
@@ -444,12 +458,13 @@ const SHOP = {
     { name: '황금 도끼',   cost: 4500,  desc: '공격 7.0 · 황금날' },
     { name: '전기톱',      cost: 14120, desc: '초당 16.0 · 자동 벌목' },
   ] },
-  carry: { title: '운반', sub: '최대 개수 · 한 번에 나르는 양', total: 15000, items: [
-    { name: '맨손',        cost: 0,     desc: '최대 3개' },
-    { name: '나무 손수레', cost: 120,   desc: '최대 6개' },
-    { name: '철제 카트',   cost: 980,   desc: '최대 15개' },
-    { name: '대형 수레',   cost: 3900,  desc: '최대 28개' },
-    { name: '픽업 트럭',   cost: 10000, desc: '최대 50개' },
+  carry: { title: '운반', sub: '최대 개수 · 3D 운반 장비', total: 15000, items: [
+    { name: '맨손',        cost: 0,    desc: '최대 3개' },
+    { name: '나무 지게',   cost: 120,  desc: '최대 6개 · 어깨에 멘 나무 지게' },
+    { name: '나무 손수레', cost: 520,  desc: '최대 12개 · 굴러가는 나무 손수레' },
+    { name: '철제 카트',   cost: 1600, desc: '최대 20개 · 4바퀴 철제 카트' },
+    { name: '대형 수레',   cost: 3800, desc: '최대 32개 · 넓은 목재 마차' },
+    { name: '픽업 트럭',   cost: 8960, desc: '최대 50개 · 미니 픽업 트럭' },
   ] },
   str: { title: '힘', sub: '한 방 공격력 +18% / Lv', total: 12500, costs: [100, 400, 1500, 4000, 6500] },
   spd: { title: '속도', sub: '스윙 +9% · 이동 +6.5% / Lv', total: 12500, costs: [100, 400, 1500, 4000, 6500] },
@@ -530,7 +545,7 @@ function saveGame() {
   if (state.mode !== 'play' && state.mode !== 'ending') return;
   try {
     const data = {
-      v: 1, money: Math.round(state.money), carried: state.carried,
+      v: 1, cv: SAVE_CARRY_V, money: Math.round(state.money), carried: state.carried,
       tool: state.tool, carry: state.carry, str: state.str, spd: state.spd,
       stage: state.stage, deposited: state.deposited,
       felled: state.felled.slice(),
@@ -549,6 +564,12 @@ function readSave() {
     if (!d || d.v !== 1 || typeof d.money !== 'number' || typeof d.stage !== 'number') return null;
     if (!Array.isArray(d.felled) || d.felled.length !== 7) return null;
     if (!isFinite(d.x) || !isFinite(d.z)) return null;
+    /* v10: 예전 5단계 운반 저장 → 6단계(나무 지게 추가). 산 장비 이름은 그대로, 한 칸씩 올려 용량이 줄지 않게 */
+    if (d.cv !== SAVE_CARRY_V) {
+      const oldCarry = clamp(d.carry | 0, 0, 4);
+      d.carry = [0, 2, 3, 4, 5][oldCarry];
+      d.cv = SAVE_CARRY_V;
+    }
     return d;
   } catch (e) { return null; }
 }
@@ -746,6 +767,13 @@ const Sfx = {
   toss() {
     if (!this.ok()) return; const t = this.ctx.currentTime;
     this._noise(t, 0.13, 820, 0.7, 0.12, 'bandpass', 1750);
+  },
+  /* v10: 통나무를 발밑에 내려놓을 때의 둔탁한 나무 소리 */
+  dropLog() {
+    if (!this.ok()) return; const t = this.ctx.currentTime;
+    this._tone(128, 'triangle', t, 0.12, 0.3, 68);
+    this._noise(t, 0.1, 360, 1.8, 0.26, 'bandpass', 170);
+    this._tone(74, 'sine', t + 0.02, 0.16, 0.22, 44);
   },
   fanfare() {
     if (!this.ok()) return; const t = this.ctx.currentTime;
@@ -2714,23 +2742,38 @@ function setViewTool(tier) {
 }
 setViewTool(0);
 
-/* ---------- v8: 두 손 1인칭 통나무 운반 (최대 3개를 양팔에 안아 든다) ---------- */
+/* ---------- v10: 1인칭 운반 뷰모델 (맨손 3개 · 나무 지게 6개) ---------- */
 const vmCarryGroup = new T.Group();
 vmCarryGroup.visible = false;
 vmScene.add(vmCarryGroup);
 const carryStack = vmCarryGroup;   /* 이전 이름 호환 (내부 API) */
-const CARRY_LOG_N = 3;
+const CARRY_LOG_N = 6;             /* 나무 지게: 최대 6개까지 쌓아 보여준다 */
 const carryLogObjs = [];
+const armGroup = new T.Group();    /* 두 팔 (맨손 · 나무 지게 공통) */
+vmCarryGroup.add(armGroup);
+const jigeGroup = new T.Group();   /* v10: 나무 지게 — 어깨끈 + 나무 A자 받침 + 밧줄 고리 */
+jigeGroup.visible = false;
+vmCarryGroup.add(jigeGroup);
 let carryStackPulse = 0;
-let carryVis = 0;            /* 0 = 도끼 든 손, 1 = 통나무 안은 두 손 */
-let carryShown = 0;          /* 지금 화면에 보이는 통나무 수 (0~3) */
+let carryVis = 0;            /* 0 = 도끼 든 손, 1 = 통나무 안은 두 손 / 지게 */
+let carryShown = 0;          /* 지금 화면에 보이는 통나무 수 */
 
-/* 3개 배치: [x, y, z, rotY, rotZ] — 1개 가운데 / 2개 좌우 나란히 / 3개는 밑 2개 + 위 1개 */
-const CARRY_POS = {
+/* 맨손 3개 배치: [x, y, z, rotY, rotZ] — 1개 가운데 / 2개 좌우 나란히 / 3개는 밑 2개 + 위 1개 */
+const CARRY_POS_BARE = {
   1: [[0.00, -0.285, -0.945, 0.02, 0.012]],
   2: [[-0.085, -0.296, -0.905, 0.085, 0.030], [0.095, -0.306, -0.985, -0.075, -0.030]],
   3: [[-0.108, -0.300, -0.894, 0.098, 0.038], [0.112, -0.312, -0.992, -0.088, -0.038], [0.018, -0.172, -0.942, 0.02, 0.010]],
 };
+/* v10: 나무 지게 6개 배치 — 깊이 3줄 × 2층 (가까운 줄일수록 화면 아래, 통나무 더미는 화면 아래 1/4에) */
+const CARRY_POS_JIGE = {
+  1: [[0.00, -0.360, -1.150, 0.02, 0.010]],
+  2: [[-0.020, -0.360, -1.060, 0.05, 0.020], [0.025, -0.365, -1.240, -0.05, -0.020]],
+  3: [[-0.020, -0.360, -1.020, 0.055, 0.022], [0.030, -0.365, -1.150, -0.045, -0.020], [0.010, -0.360, -1.280, 0.03, 0.016]],
+  4: [[-0.020, -0.360, -1.020, 0.055, 0.022], [0.030, -0.365, -1.150, -0.045, -0.020], [0.010, -0.360, -1.280, 0.03, 0.016], [0.020, -0.225, -1.030, -0.035, -0.018]],
+  5: [[-0.020, -0.360, -1.020, 0.055, 0.022], [0.030, -0.365, -1.150, -0.045, -0.020], [0.010, -0.360, -1.280, 0.03, 0.016], [0.020, -0.225, -1.030, -0.035, -0.018], [-0.025, -0.220, -1.155, 0.05, 0.020]],
+  6: [[-0.020, -0.360, -1.020, 0.055, 0.022], [0.030, -0.365, -1.150, -0.045, -0.020], [0.010, -0.360, -1.280, 0.03, 0.016], [0.020, -0.225, -1.030, -0.035, -0.018], [-0.025, -0.220, -1.155, 0.05, 0.020], [0.015, -0.225, -1.285, -0.02, -0.014]],
+};
+const CARRY_POS = CARRY_POS_BARE;   /* 이전 이름 호환 */
 
 (function buildCarryViewmodel() {
   const barkA = 0x8a5a34, barkB = 0x7c5030, barkD = 0x6f4627, grain = 0x5e3a1e, sap = 0xe8c488, sap2 = 0xcf9f60;
@@ -2791,20 +2834,20 @@ const CARRY_POS = {
   /* 양팔: 아래 양쪽 모서리에서 올라와 통나무 양끝을 손바닥으로 받치고 손가락을 앞쪽으로 감아쥔다 */
   for (const s of [-1, 1]) {
     /* 셔터 소매 → 걷어 올린 소매 끝 → 맨살 팔뚝 */
-    bar(vmCarryGroup, sleeve, [s * 0.80, -0.93, -0.56], [s * 0.615, -0.535, -0.855], 0.215, 0.215);
-    bar(vmCarryGroup, sleeve, [s * 0.60, -0.62, -0.75], [s * 0.575, -0.50, -0.86], 0.235, 0.235);
-    bar(vmCarryGroup, cuffC, [s * 0.625, -0.535, -0.862], [s * 0.565, -0.465, -0.898], 0.225, 0.225);
-    bar(vmCarryGroup, skinD, [s * 0.555, -0.452, -0.905], [s * 0.475, -0.385, -0.932], 0.145, 0.145);
+    bar(armGroup, sleeve, [s * 0.80, -0.93, -0.56], [s * 0.615, -0.535, -0.855], 0.215, 0.215);
+    bar(armGroup, sleeve, [s * 0.60, -0.62, -0.75], [s * 0.575, -0.50, -0.86], 0.235, 0.235);
+    bar(armGroup, cuffC, [s * 0.625, -0.535, -0.862], [s * 0.565, -0.465, -0.898], 0.225, 0.225);
+    bar(armGroup, skinD, [s * 0.555, -0.452, -0.905], [s * 0.475, -0.385, -0.932], 0.145, 0.145);
     /* 손바닥 (위를 향해 통나무 밑을 받침) */
     const palm = new T.Mesh(new T.BoxGeometry(0.165, 0.068, 0.20), M(skin, { roughness: 0.8, flatShading: true }));
     palm.position.set(s * 0.422, -0.402, -0.928);
     palm.rotation.z = s * 0.16;
-    vmCarryGroup.add(palm);
+    armGroup.add(palm);
     /* 손등 연결부 */
     const back = new T.Mesh(new T.BoxGeometry(0.16, 0.07, 0.06), M(skinD, { roughness: 0.82, flatShading: true }));
     back.position.set(s * 0.418, -0.37, -0.862);
     back.rotation.z = s * 0.14;
-    vmCarryGroup.add(back);
+    armGroup.add(back);
     /* 손가락 4개: 통나무 앞면을 밑에서 위로 감아쥠 (손가락마다 마디 높이가 조금씩 다름) */
     const fh = [0.116, 0.134, 0.128, 0.110];
     const frx = [-0.30, -0.24, -0.26, -0.34];
@@ -2813,34 +2856,72 @@ const CARRY_POS = {
       const f = new T.Mesh(new T.BoxGeometry(0.043, fh[k], 0.056), M(k % 2 ? skin : skinL, { roughness: 0.82, flatShading: true }));
       f.position.set(fx, -0.318 + fh[k] * 0.42, -0.847 + k * 0.005);
       f.rotation.x = frx[k]; f.rotation.z = -s * 0.10;
-      vmCarryGroup.add(f);
+      armGroup.add(f);
     }
     /* 엄지: 통나무 위쪽을 눌러줌 */
     const th = new T.Mesh(new T.BoxGeometry(0.05, 0.05, 0.135), M(skinL, { roughness: 0.82, flatShading: true }));
     th.position.set(s * 0.425, -0.212, -0.905);
     th.rotation.z = -s * 0.34; th.rotation.x = 0.10; th.rotation.y = -s * 0.35;
-    vmCarryGroup.add(th);
+    armGroup.add(th);
   }
+
+  /* ---- v10: 나무 지게 — 어깨끈 · A자 나무 기둥(갈라진 가지) · 윗받침대 · 밧줄 고리 ---- */
+  (function buildJige() {
+    const jWood = 0xc08a50, jWoodD = 0x8f5f33, jWoodL = 0xdcaa68;
+    const strap = 0xd9bc80, strapD = 0xa9884e, rope = 0xe6d29c;
+    for (const s of [-1, 1]) {
+      /* A자 옆 기둥: 화면 아래 밖에서 기둥 위쪽으로 뻗어 올라오는 나무 대 */
+      bar(jigeGroup, jWood, [s * 0.35, -0.80, -0.92], [s * 0.445, -0.135, -1.06], 0.078, 0.064, { roughness: 0.86, flatShading: true });
+      /* 기둥 끝 갈라진 지게 가지(두 가닥) */
+      bar(jigeGroup, jWoodL, [s * 0.44, -0.155, -1.055], [s * 0.505, -0.045, -1.088], 0.044, 0.042, { roughness: 0.82, flatShading: true });
+      bar(jigeGroup, jWoodL, [s * 0.442, -0.155, -1.055], [s * 0.448, -0.040, -1.012], 0.040, 0.040, { roughness: 0.82, flatShading: true });
+      /* 기둥 나무 결속 끈 */
+      bar(jigeGroup, jWoodD, [s * 0.385, -0.475, -0.975], [s * 0.408, -0.395, -1.000], 0.096, 0.082, { roughness: 0.92, flatShading: true });
+      /* 어깨끈: 화면 아래 모서리에서 기둥 위쪽으로 걸쳐지는 베짜기 끈 */
+      bar(jigeGroup, strap, [s * 0.80, -0.78, -0.68], [s * 0.44, -0.17, -1.055], 0.076, 0.030, { roughness: 0.92, flatShading: true });
+      bar(jigeGroup, strapD, [s * 0.655, -0.590, -0.795], [s * 0.625, -0.545, -0.820], 0.092, 0.046, { roughness: 0.94, flatShading: true });
+      bar(jigeGroup, strapD, [s * 0.525, -0.370, -0.930], [s * 0.500, -0.330, -0.952], 0.088, 0.044, { roughness: 0.94, flatShading: true });
+      /* 기둥에 매단 밧줄 고리 */
+      const loop = new T.Mesh(new T.TorusGeometry(0.05, 0.015, 5, 9), M(rope, { roughness: 0.95, flatShading: true }));
+      loop.position.set(s * 0.468, -0.275, -1.035);
+      loop.rotation.set(0.25, Math.PI / 4, 0);
+      jigeGroup.add(loop);
+    }
+    /* 통나무 더미 위를 눌러 주는 가로 나무 받침대 (기둥 위쪽과 연결) */
+    bar(jigeGroup, jWood, [-0.45, -0.155, -1.08], [0.45, -0.155, -1.08], 0.064, 0.056, { roughness: 0.86, flatShading: true });
+    /* 받침대 양끝 밧줄 감기 */
+    for (const s of [-1, 1]) {
+      const wrap = new T.Mesh(new T.TorusGeometry(0.048, 0.013, 5, 8), M(rope, { roughness: 0.95, flatShading: true }));
+      wrap.position.set(s * 0.405, -0.155, -1.08);
+      wrap.rotation.y = Math.PI / 2;
+      jigeGroup.add(wrap);
+    }
+    /* 아래쪽 가로 나무 (지게 받침) */
+    bar(jigeGroup, jWoodD, [-0.38, -0.43, -0.985], [0.38, -0.43, -0.985], 0.05, 0.046, { roughness: 0.88, flatShading: true });
+  })();
 })();
 function bumpCarryStack() { carryStackPulse = 1; }
 function axeInUse() {
   return (swing.active && state.tool !== 4) || (state.tool === 4 && state.sawActive);
 }
 function updateCarryStack(dt, t) {
-  const n = Math.min(state.carried, CARRY_LOG_N);
+  const isJige = state.carry === 1;
+  const logMax = isJige ? 6 : 3;
+  const n = state.carry >= 2 ? 0 : Math.min(state.carried, logMax);
   const busy = axeInUse();
-  const wantCarry = state.mode !== 'title' && n > 0 && !busy;
+  const hidden = !!state.vmHidden;
+  /* v10: 나무 지게는 빈손일 때도 어깨끈·나무 기둥이 화면 아래 모서리에 걸쳐져 보인다 */
+  const wantShow = state.mode !== 'title' && !busy && !hidden && (n > 0 || isJige);
   if (busy) {
-    /* v8: 베기/전기톱 순간에는 두 손 통나무를 재빨리 내려놓고 도끼가 바로 나온다 */
+    /* v8: 베기/전기톱 순간에는 순간적으로 내려놓고 도끼가 바로 나온다 */
     carryVis = Math.max(0, carryVis - dt * 14);
   } else {
-    const target = wantCarry ? 1 : 0;
+    const target = wantShow ? 1 : 0;
     carryVis += (target - carryVis) * (1 - Math.exp(-16 * dt));
     if (Math.abs(target - carryVis) < 0.002) carryVis = target;
   }
   carryStackPulse = Math.max(0, carryStackPulse - dt * 4.5);
-  const hidden = !!state.vmHidden;
-  const show = carryVis > 0.05 && !hidden && !(busy && carryVis < 0.6);
+  const show = carryVis > 0.05 && wantShow && !(busy && carryVis < 0.6);
   vmCarryGroup.visible = show;
   if (show) {
     const halfH = Math.tan(vmCam.fov * Math.PI / 360);
@@ -2852,11 +2933,14 @@ function updateCarryStack(dt, t) {
     const swayR = walking ? Math.sin(state.player.walkPhase) * 0.018 * state.player.moveLen : 0;
     const idleY = Math.sin(t * 1.7) * 0.005;
     const rise = easeOut(clamp(carryVis, 0, 1));
-    vmCarryGroup.position.set(swayX, (1 - rise) * -0.42 + bobY + idleY - 0.048, 0);
+    const idleDrop = (isJige && n === 0) ? -0.17 : 0;   /* 빈 지게는 화면 아래 모서리로 살짝 내려 걸친다 */
+    vmCarryGroup.position.set(swayX, idleDrop + (1 - rise) * -0.42 + bobY + idleY - 0.048, 0);
     vmCarryGroup.rotation.z = swayR;
     vmCarryGroup.scale.setScalar(sc * (1 + 0.07 * carryStackPulse));
   }
-  const layout = CARRY_POS[n] || [];
+  if (armGroup.visible !== (n > 0)) armGroup.visible = n > 0;
+  if (jigeGroup.visible !== isJige) jigeGroup.visible = isJige;
+  const layout = (isJige ? CARRY_POS_JIGE[n] : CARRY_POS_BARE[n]) || [];
   for (let i = 0; i < carryLogObjs.length; i++) {
     const lg = carryLogObjs[i];
     const on = i < n;
@@ -2883,9 +2967,369 @@ function updateCarryStack(dt, t) {
     }
   }
   carryShown = show ? n : 0;
-  /* v8: 통나무를 들면 도끼(과 그 손)를 내려 숨기고, 스윙/전기톱 때만 다시 든다 */
-  vmRoot.visible = !hidden && (carryVis < 0.5 || !show);
+  /* v10: 통나무를 실제로 들었을 때만 도끼를 내려 숨긴다 (지게만 멘 빈손 / 수레 등은 도끼 유지) */
+  vmRoot.visible = !hidden && (carryVis < 0.5 || !show || n === 0);
 }
+
+/* ============================================================
+   v10: 세계 공간 운반 장비 (나무 손수레 · 철제 카트 · 대형 수레 · 픽업 트럭)
+   — 플레이어 앞(lower-center)에 실제 로우폴리 3D 차량이 따라오고, 실린 통나무가 쌓인다
+   ============================================================ */
+const vehicleRoot = new T.Group();
+scene.add(vehicleRoot);
+const VEHICLES = [null, null, null, null, null, null];
+let vehicleVis = 0;
+let vehicleTierShown = -1;
+let vehicleWheelSpin = 0;
+let vehiclePrevX = null, vehiclePrevZ = null, vehicleYaw = 0, vehicleY = 0, vehicleSnap = true, vehiclePop = 0;
+
+function vBeam(parent, color, a, b, w, d, opts) {
+  const va = new T.Vector3(a[0], a[1], a[2]), vb = new T.Vector3(b[0], b[1], b[2]);
+  const len = va.distanceTo(vb);
+  const m = new T.Mesh(new T.BoxGeometry(w, len, d), M(color, opts || { roughness: 0.84, flatShading: true }));
+  m.position.copy(va).add(vb).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
+  parent.add(m);
+  return m;
+}
+function vWheel(parent, x, y, z, radius, width, o) {
+  o = o || {};
+  const piv = new T.Group();
+  piv.position.set(x, y, z);
+  if (o.spoked) {
+    /* 나무 살바퀴: 테두리 고리 + 살 + 쇠축 */
+    const rim = new T.Mesh(new T.TorusGeometry(radius * 0.86, radius * 0.14, 5, 10), M(o.rim || 0x5a3b20, { roughness: 0.85, flatShading: true }));
+    rim.rotation.y = Math.PI / 2;
+    piv.add(rim);
+    const spokeC = o.spoke || 0xc29258;
+    const sp = new T.BoxGeometry(width * 0.55, radius * 1.72, radius * 0.16);
+    for (let k = 0; k < (o.spokes || 2); k++) {
+      const m = new T.Mesh(sp, M(spokeC, { roughness: 0.86, flatShading: true }));
+      m.rotation.x = k * Math.PI / (o.spokes || 2);
+      piv.add(m);
+    }
+    const hub = new T.Mesh(new T.CylinderGeometry(radius * 0.24, radius * 0.24, width * 1.25, 8), M(o.hub || 0x4d4f55, { roughness: 0.5, metalness: 0.35, flatShading: true }));
+    hub.rotation.z = Math.PI / 2;
+    piv.add(hub);
+  } else {
+    const tire = new T.Mesh(new T.CylinderGeometry(radius, radius, width, 10), M(o.tire || 0x2b2f36, { roughness: 0.9, flatShading: true }));
+    tire.rotation.z = Math.PI / 2;
+    piv.add(tire);
+    const hub = new T.Mesh(new T.CylinderGeometry(radius * 0.5, radius * 0.5, width * 1.12, 8), M(o.hub || 0xbfc9d2, { roughness: 0.6, flatShading: true }));
+    hub.rotation.z = Math.PI / 2;
+    piv.add(hub);
+  }
+  parent.add(piv);
+  return piv;
+}
+function vShadow(parent, r) {
+  const geo = new T.CircleGeometry(r, 16);
+  const mat = new T.MeshBasicMaterial({ color: new T.Color(0x241a0c).convertSRGBToLinear(), transparent: true, opacity: 0.2, depthWrite: false, toneMapped: false });
+  const m = new T.Mesh(geo, mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(0, 0.035, 0.06);
+  m.renderOrder = 1;
+  parent.add(m);
+  return m;
+}
+function vCargo(parent, cfg) {
+  const cap = cfg.rows.length * cfg.layers.length;
+  const geo = new T.CylinderGeometry(0.083, 0.083, 0.72, 7);
+  const mat = new T.MeshStandardMaterial({ flatShading: true, roughness: 0.88, metalness: 0.0, color: 0xffffff });
+  const inst = new T.InstancedMesh(geo, mat, cap);
+  inst.frustumCulled = false;
+  const tones = [0xb07c47, 0xa06e3c, 0xbd8a52, 0x94622f];
+  const zero = new T.Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < cap; i++) {
+    inst.setMatrixAt(i, zero);
+    inst.setColorAt(i, new T.Color(tones[i % tones.length]).convertSRGBToLinear());
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  parent.add(inst);
+  return { inst: inst, cap: cap, shown: -1, q: new T.Euler(), p: new T.Vector3(), quat: new T.Quaternion(), sc: new T.Vector3(1, 1, 1), m: new T.Matrix4(), zero: zero };
+}
+function vSetCargo(v, shown) {
+  const cg = v.cargo;
+  if (!cg || cg.shown === shown) return;
+  cg.shown = shown;
+  const rows = v.cfg.rows, layers = v.cfg.layers, per = rows.length;
+  for (let i = 0; i < cg.cap; i++) {
+    if (i < shown) {
+      const layer = Math.floor(i / per), row = i % per;
+      const jx = (((i * 37) % 11) - 5) * 0.008;
+      const jy = (((i * 53) % 7) - 3) * 0.004;
+      const jr = (((i * 29) % 9) - 4) * 0.02;
+      cg.p.set(v.cfg.x0 + jx, layers[layer] + jy, rows[row]);
+      cg.q.set(0, jr, Math.PI / 2);
+      cg.quat.setFromEuler(cg.q);
+      cg.sc.setScalar(v.cfg.logScale || 1);
+      cg.m.compose(cg.p, cg.quat, cg.sc);
+    } else {
+      cg.m.copy(cg.zero);
+    }
+    cg.inst.setMatrixAt(i, cg.m);
+  }
+  cg.inst.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------- Tier 2: 나무 손수레 (앞바퀴 1개 살바퀴 + 나무 손잡이 2개 + 통나무 칸) ---------- */
+function buildWheelbarrow() {
+  const g = new T.Group();
+  const wood = 0xb27a42, woodL = 0xc9975a, woodD = 0x885a30, woodDD = 0x6a4423, iron = 0x55585e;
+  const wheels = [];
+  wheels.push(vWheel(g, 0, 0.24, -0.50, 0.24, 0.078, { spoked: true, spokes: 2, rim: 0x6a4423, spoke: 0xc9975a, hub: 0x4d4f55 }));
+  /* 바퀴 포크 */
+  vBeam(g, 0x6e6a62, [-0.12, 0.24, -0.50], [-0.26, 0.455, -0.29], 0.048, 0.048);
+  vBeam(g, 0x6e6a62, [0.12, 0.24, -0.50], [0.26, 0.455, -0.29], 0.048, 0.048);
+  /* 통나무 받침 판 + 앞/옆 벽 + 낮은 뒤 턱 */
+  box(g, woodL, 0.72, 0.055, 0.74, 0, 0.47, 0.06);
+  box(g, wood, 0.05, 0.24, 0.76, -0.355, 0.60, 0.06);
+  box(g, wood, 0.05, 0.24, 0.76, 0.355, 0.60, 0.06);
+  box(g, wood, 0.72, 0.24, 0.05, 0, 0.60, -0.305);
+  box(g, woodD, 0.72, 0.12, 0.05, 0, 0.535, 0.425);
+  /* 상단 나무 테두리 */
+  box(g, woodL, 0.075, 0.045, 0.80, -0.36, 0.725, 0.06);
+  box(g, woodL, 0.075, 0.045, 0.80, 0.36, 0.725, 0.06);
+  box(g, woodL, 0.80, 0.045, 0.075, 0, 0.725, -0.315);
+  /* 옆 판 가로 띠 */
+  box(g, woodD, 0.02, 0.05, 0.70, -0.383, 0.60, 0.06);
+  box(g, woodD, 0.02, 0.05, 0.70, 0.383, 0.60, 0.06);
+  for (const s of [-1, 1]) {
+    /* 손잡이 두 개 (플레이어 쪽으로) + 손잡이 감개 */
+    vBeam(g, woodD, [s * 0.30, 0.47, 0.34], [s * 0.34, 0.655, 1.04], 0.062, 0.062);
+    box(g, woodDD, 0.078, 0.078, 0.19, s * 0.335, 0.643, 0.985);
+    /* 뒤 다리 */
+    vBeam(g, woodD, [s * 0.29, 0.45, 0.40], [s * 0.30, 0.02, 0.46], 0.052, 0.052);
+    /* 판 고정 쇠못 */
+    box(g, iron, 0.03, 0.05, 0.06, s * 0.36, 0.66, -0.275);
+  }
+  box(g, iron, 0.74, 0.03, 0.05, 0, 0.47, -0.335);
+  vShadow(g, 0.62);
+  const v = { group: g, wheels: wheels, wheelR: 0.24, dist: 2.95, offX: 0.24, scale: 1.24, tuck: 1.8,
+    cfg: { rows: [-0.21, -0.07, 0.07, 0.21], layers: [0.585, 0.73, 0.875], x0: 0, logScale: 0.94 } };
+  v.cargo = vCargo(g, v.cfg);
+  return v;
+}
+
+/* ---------- Tier 3: 철제 카트 (철판 데크 + 파란 튜브 밀대 + 고무 바퀴 4개) ---------- */
+function buildSteelCart() {
+  const g = new T.Group();
+  const steel = 0xa7bac9, steelL = 0xcdd9e3, blue = 0x3d6fa8, blueD = 0x2f5888, dark = 0x2b2f36;
+  const wheels = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    wheels.push(vWheel(g, sx * 0.375, 0.105, sz * 0.39, 0.105, 0.07, { tire: 0x24272d, hub: 0xd5dde4 }));
+  }
+  /* 파란 프레임 스커트 + 철판 데크 */
+  box(g, blueD, 0.90, 0.055, 1.04, 0, 0.195, 0);
+  box(g, steel, 0.86, 0.06, 1.0, 0, 0.25, 0);
+  box(g, steelL, 0.78, 0.014, 0.94, 0, 0.281, 0);
+  for (let i = 0; i < 4; i++) box(g, steel, 0.80, 0.016, 0.045, 0, 0.292, -0.34 + i * 0.226);
+  /* 앞뒤 범퍼 쇠테 */
+  box(g, blue, 0.90, 0.07, 0.05, 0, 0.21, -0.525);
+  box(g, blue, 0.90, 0.07, 0.05, 0, 0.21, 0.525);
+  /* 파란 튜브 밀대 손잡이 */
+  for (const s of [-1, 1]) {
+    vBeam(g, blue, [s * 0.37, 0.25, 0.45], [s * 0.37, 0.82, 0.57], 0.052, 0.052, { roughness: 0.5, metalness: 0.25 });
+    vBeam(g, steel, [s * 0.37, 0.46, 0.50], [s * 0.37, 0.27, 0.22], 0.036, 0.036, { roughness: 0.45, metalness: 0.3 });
+  }
+  vBeam(g, blue, [-0.40, 0.82, 0.57], [0.40, 0.82, 0.57], 0.062, 0.062, { roughness: 0.5, metalness: 0.25 });
+  box(g, dark, 0.44, 0.07, 0.075, 0, 0.82, 0.57);
+  box(g, dark, 0.09, 0.076, 0.082, -0.365, 0.82, 0.57);
+  box(g, dark, 0.09, 0.076, 0.082, 0.365, 0.82, 0.57);
+  vShadow(g, 0.62);
+  const v = { group: g, wheels: wheels, wheelR: 0.105, dist: 3.15, offX: 0.24, scale: 1.22, tuck: 1.6,
+    cfg: { rows: [-0.18, 0.0, 0.18], layers: [0.365, 0.51, 0.655, 0.80], x0: 0, logScale: 0.94 } };
+  v.cargo = vCargo(g, v.cfg);
+  return v;
+}
+
+/* ---------- Tier 4: 대형 수레 (큰 나무 바퀴 4개 + 옆 난간 판 + 넓은 목재 마차) ---------- */
+function buildWagon() {
+  const g = new T.Group();
+  const wood = 0xb07a45, woodL = 0xc9975a, woodD = 0x84562c, woodDD = 0x5f3c1e, iron = 0x4a4a50;
+  const wheels = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    wheels.push(vWheel(g, sx * 0.64, 0.28, sz * 0.54, 0.28, 0.095, { spoked: true, spokes: 4, rim: 0x5c4026, spoke: 0xc29258, hub: 0x4d4f55 }));
+  }
+  /* 차축 나무 */
+  box(g, woodDD, 1.38, 0.085, 0.10, 0, 0.28, -0.54);
+  box(g, woodDD, 1.38, 0.085, 0.10, 0, 0.28, 0.54);
+  /* 바닥 판 + 아래 받침대 */
+  box(g, woodL, 1.12, 0.075, 1.5, 0, 0.555, 0);
+  box(g, woodD, 0.10, 0.095, 1.5, -0.42, 0.485, 0);
+  box(g, woodD, 0.10, 0.095, 1.5, 0.42, 0.485, 0);
+  box(g, woodD, 0.10, 0.095, 1.5, 0, 0.485, 0);
+  /* 옆 난간 판 (가로 2줄) + 기둥 */
+  for (const s of [-1, 1]) {
+    box(g, woodL, 0.055, 0.105, 1.52, s * 0.545, 0.80, 0);
+    box(g, wood, 0.055, 0.105, 1.52, s * 0.545, 0.99, 0);
+    for (const z of [-0.72, -0.24, 0.24, 0.72]) box(g, woodD, 0.075, 0.50, 0.075, s * 0.545, 0.83, z);
+    /* 바퀴 위 흙받이 판 */
+    box(g, woodD, 0.10, 0.05, 0.72, s * 0.60, 0.60, -0.54);
+    box(g, woodD, 0.10, 0.05, 0.72, s * 0.60, 0.60, 0.54);
+  }
+  /* 앞 난간 판 */
+  box(g, woodL, 1.14, 0.105, 0.055, 0, 0.80, -0.745);
+  box(g, wood, 1.14, 0.105, 0.055, 0, 0.99, -0.745);
+  /* 뒤 덜렁판(낮게) */
+  box(g, wood, 1.14, 0.105, 0.055, 0, 0.74, 0.745);
+  box(g, woodL, 1.14, 0.085, 0.055, 0, 0.885, 0.745);
+  /* 쇠 장식 띠 */
+  for (const z of [-0.60, 0.60]) {
+    box(g, iron, 1.14, 0.035, 0.065, 0, 0.60, z);
+  }
+  /* 밀대 손잡이 (없음: 수레 고삐 대신 뒤쪽 손잡이 봉) */
+  for (const s of [-1, 1]) {
+    vBeam(g, woodD, [s * 0.44, 0.56, 0.70], [s * 0.46, 0.74, 1.10], 0.06, 0.06);
+    box(g, woodDD, 0.078, 0.078, 0.16, s * 0.458, 0.73, 1.05);
+  }
+  vShadow(g, 0.86);
+  const v = { group: g, wheels: wheels, wheelR: 0.28, dist: 3.30, offX: 0.24, scale: 1.15, tuck: 1.9,
+    cfg: { rows: [-0.29, -0.145, 0.0, 0.145, 0.29], layers: [0.69, 0.835, 0.98], x0: 0, logScale: 0.94 } };
+  v.cargo = vCargo(g, v.cfg);
+  return v;
+}
+
+/* ---------- Tier 5: 픽업 트럭 (귀여운 미니 캡 + 나무 판자 짐칸 + 바퀴 4개) ---------- */
+function buildPickup() {
+  const g = new T.Group();
+  const teal = 0x3f93b6, tealD = 0x2e7899, cream = 0xf3e2be, wood = 0xc79a5e, woodD = 0x96693a, woodDD = 0x6f4a24;
+  const glass = 0xbfe4f2, dark = 0x2b323a, grey = 0x9aa3ab, red = 0xe0503c;
+  const wheels = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    wheels.push(vWheel(g, sx * 0.53, 0.20, sz * 0.58, 0.20, 0.13, { tire: 0x24272d, hub: 0xf1e2c2 }));
+  }
+  /* 섀시 */
+  box(g, dark, 0.90, 0.12, 1.88, 0, 0.34, -0.02);
+  /* 운전석 아래 몸통 + 앞 후드 */
+  box(g, teal, 0.98, 0.42, 0.86, 0, 0.60, -0.58);
+  box(g, teal, 0.94, 0.26, 0.14, 0, 0.70, -1.03);
+  box(g, tealD, 0.98, 0.085, 1.90, 0, 0.455, -0.04);
+  /* 앞 범퍼 + 헤드라이트 */
+  box(g, grey, 1.0, 0.10, 0.08, 0, 0.44, -1.11);
+  box(g, 0xfff2c4, 0.16, 0.10, 0.04, -0.33, 0.685, -1.10);
+  box(g, 0xfff2c4, 0.16, 0.10, 0.04, 0.33, 0.685, -1.10);
+  /* 캡(지붕 · 유리창) — 미니 크기 */
+  box(g, teal, 0.86, 0.30, 0.66, 0, 0.96, -0.54);
+  box(g, cream, 0.94, 0.075, 0.74, 0, 1.135, -0.54);
+  box(g, glass, 0.78, 0.25, 0.035, 0, 0.975, -0.875);
+  box(g, glass, 0.035, 0.23, 0.50, -0.44, 0.97, -0.54);
+  box(g, glass, 0.035, 0.23, 0.50, 0.44, 0.97, -0.54);
+  box(g, glass, 0.70, 0.20, 0.03, 0, 0.97, -0.205);
+  /* 나무 판자 짐칸 (바닥 · 옆 기둥 · 가로 판자 · 덜렁판) */
+  box(g, wood, 0.96, 0.06, 0.86, 0, 0.515, 0.51);
+  box(g, tealD, 0.06, 0.20, 0.90, -0.47, 0.57, 0.50);
+  box(g, tealD, 0.06, 0.20, 0.90, 0.47, 0.57, 0.50);
+  box(g, tealD, 0.96, 0.20, 0.06, 0, 0.57, 0.925);
+  for (const s of [-1, 1]) {
+    box(g, wood, 0.05, 0.10, 0.90, s * 0.50, 0.74, 0.50);
+    box(g, wood, 0.05, 0.10, 0.90, s * 0.50, 0.865, 0.50);
+    box(g, woodD, 0.07, 0.44, 0.07, s * 0.50, 0.78, 0.10);
+    box(g, woodD, 0.07, 0.44, 0.07, s * 0.50, 0.78, 0.90);
+  }
+  box(g, woodD, 0.99, 0.07, 0.07, 0, 0.80, 0.10);
+  box(g, wood, 0.96, 0.10, 0.05, 0, 0.74, 0.965);
+  box(g, wood, 0.96, 0.10, 0.05, 0, 0.865, 0.965);
+  box(g, woodD, 0.07, 0.44, 0.07, -0.47, 0.78, 0.955);
+  box(g, woodD, 0.07, 0.44, 0.07, 0.47, 0.78, 0.955);
+  /* 뒤 빨간 미등 + 뒤 범퍼 */
+  box(g, red, 0.16, 0.075, 0.03, -0.39, 0.60, 0.96);
+  box(g, red, 0.16, 0.075, 0.03, 0.39, 0.60, 0.96);
+  box(g, grey, 0.98, 0.085, 0.07, 0, 0.42, 0.975);
+  vShadow(g, 0.92);
+  const v = { group: g, wheels: wheels, wheelR: 0.20, dist: 3.40, offX: 0.10, scale: 1.07, yawOff: -0.52, tuck: 1.9,
+    cfg: { rows: [0.26, 0.42, 0.58, 0.74], layers: [0.615, 0.755, 0.895], x0: 0, logScale: 0.92 } };
+  v.cargo = vCargo(g, v.cfg);
+  return v;
+}
+
+function ensureVehicle(tier) {
+  if (tier < 2 || tier > 5) return null;
+  if (VEHICLES[tier]) return VEHICLES[tier];
+  let v = null;
+  if (tier === 2) v = buildWheelbarrow();
+  else if (tier === 3) v = buildSteelCart();
+  else if (tier === 4) v = buildWagon();
+  else if (tier === 5) v = buildPickup();
+  if (!v) return null;
+  v.group.visible = false;
+  v.group.scale.setScalar(v.scale || 1);
+  vehicleRoot.add(v.group);
+  VEHICLES[tier] = v;
+  return v;
+}
+function resetCarrier() {
+  vehicleVis = 0; vehicleTierShown = -1; vehicleWheelSpin = 0;
+  vehiclePrevX = null; vehiclePrevZ = null; vehicleSnap = true; vehiclePop = 0;
+  for (let i = 0; i < VEHICLES.length; i++) {
+    if (VEHICLES[i]) { VEHICLES[i].group.visible = false; vSetCargo(VEHICLES[i], 0); }
+  }
+}
+function updateCarrier(dt, t) {
+  const tier = state.carry;
+  const p = state.player;
+  if (tier !== vehicleTierShown) { vehicleTierShown = tier; vehicleSnap = true; vehiclePop = 1; }
+  const v = tier >= 2 ? ensureVehicle(tier) : null;
+  for (let i = 2; i <= 5; i++) {
+    if (i !== tier && VEHICLES[i] && VEHICLES[i].group.visible) VEHICLES[i].group.visible = false;
+  }
+  const busy = axeInUse();
+  const want = !!v && state.mode === 'play' && !state.shopOpen && !busy && !state.vmHidden;
+  vehicleVis += ((want ? 1 : 0) - vehicleVis) * (1 - Math.exp(-(want ? 13 : 16) * dt));
+  if (vehicleVis < 0.02) vehicleVis = 0;   /* 2% 아래로 잠기면 땅속에 충분히 숨었으므로 바로 끈다 */
+  if (vehicleVis > 0.996) vehicleVis = 1;
+  vehiclePop = Math.max(0, vehiclePop - dt * 3.2);
+  if (!v || vehicleVis <= 0.02) {
+    if (v) v.group.visible = false;
+    vehiclePrevX = p.x; vehiclePrevZ = p.z;
+    return;
+  }
+  const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+  const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+  const tx = p.x + fx * v.dist + rx * v.offX;
+  const tz = p.z + fz * v.dist + rz * v.offX;
+  /* 순간이동(텔레포트 · 새 게임 · 단계 이동)이면 바로 스냅 */
+  let jumped = vehiclePrevX === null;
+  if (!jumped && Math.hypot(p.x - vehiclePrevX, p.z - vehiclePrevZ) > 2.4) jumped = true;
+  vehiclePrevX = p.x; vehiclePrevZ = p.z;
+  if (vehicleSnap || jumped) {
+    vehicleSnap = false;
+    vehicleYaw = p.yaw + (v.yawOff || 0); vehicleY = p.gy;
+    v.group.position.set(tx, p.gy, tz);
+    v.group.rotation.set(0, vehicleYaw, 0);
+  } else {
+    const kp = 1 - Math.exp(-16 * dt);
+    const g2 = groundAt(tx, tz);
+    const gy = g2 ? g2.y : p.gy;
+    vehicleY += (gy - vehicleY) * (1 - Math.exp(-11 * dt));
+    v.group.position.x += (tx - v.group.position.x) * kp;
+    v.group.position.z += (tz - v.group.position.z) * kp;
+    let dyaw = (p.yaw + (v.yawOff || 0)) - vehicleYaw;
+    while (dyaw > Math.PI) dyaw -= TAU;
+    while (dyaw < -Math.PI) dyaw += TAU;
+    vehicleYaw += dyaw * (1 - Math.exp(-12 * dt));
+  }
+  v.group.rotation.y = vehicleYaw;
+  /* 바퀴 굴리기: 걸어간 거리 / 바퀴 반지름 */
+  const moved = (state.mode === 'play' && p.moveLen > 0.02) ? moveSpeed() * p.moveLen * dt : 0;
+  vehicleWheelSpin += moved / (v.wheelR * (v.scale || 1));
+  for (let i = 0; i < v.wheels.length; i++) v.wheels[i].rotation.x = -vehicleWheelSpin;
+  /* 베기 중에는 땅속으로 스르륵 잠겨 사라졌다가, 다시 들면 올라온다 + 등장 팝 */
+  const rise = easeOut(clamp(vehicleVis, 0, 1));
+  const sink = (1 - rise) * (v.tuck || 1.7);
+  const bob = Math.sin(p.walkPhase * 2.0 + 0.7) * 0.012 * p.moveLen * rise;
+  v.group.position.y = vehicleY + bob - sink;
+  v.group.rotation.z = Math.sin(p.walkPhase) * 0.012 * p.moveLen * rise;
+  v.group.rotation.x = -0.02 * p.moveLen * rise;
+  v.group.scale.setScalar((v.scale || 1) * (1 + 0.08 * vehiclePop) * (0.82 + 0.18 * rise));
+  v.group.visible = true;
+  /* 실린 통나무 수: 최대로 실었을 때 짐칸이 꽉 차 보이도록 용량에 비례해 쌓는다 */
+  const cout = state.carried;
+  const shown = cout <= 0 ? 0 : Math.min(v.cargo.cap, Math.max(1, Math.ceil(cout * v.cargo.cap / cap())));
+  vSetCargo(v, shown);
+}
+
 /* 스윙 상태 (05 로직과 공유) · v7: 좌우 교대(대각 내려치기 ↔ 낮은 수평 베기) */
 const swing = { active: false, t: 0, dur: 0.42, hitDone: false, kick: 0, side: 0, seq: 0 };
 const SWING_W = [
@@ -2987,7 +3431,7 @@ const ui = {
   title: $('title'), ending: $('ending'), endingStats: $('endingStats'), saveSummary: $('saveSummary'),
   btnContinue: $('btnContinue'), btnNew: $('btnNew'), btnRotTitle: $('btnRotTitle'), btnRot: $('btnRot'),
   btnShop: $('btnShop'), btnSound: $('btnSound'), btnShopClose: $('btnShopClose'), btnEndNew: $('btnEndNew'), btnEndStay: $('btnEndStay'),
-  btnChop: $('btnChop'), btnPut: $('btnPut'), joy: $('joy'), joyKnob: $('joyKnob'),
+  btnChop: $('btnChop'), btnPut: $('btnPut'), btnDrop: $('btnDrop'), joy: $('joy'), joyKnob: $('joyKnob'),
   actPill: $('actPill'), actKey: $('actKey'), actTxt: $('actTxt'),
 };
 
@@ -3038,6 +3482,12 @@ function updateActionPrompt() {
     const lbl = pr ? pr.btn : '줍기';
     if (ui.btnPut.textContent !== lbl) ui.btnPut.textContent = lbl;
     ui.btnPut.classList.toggle('ready', !!pr);
+  }
+  /* v10: 내려놓기 버튼 — 들고 있는 통나무가 있을 때만 밝게 활성화 */
+  if (ui.btnDrop) {
+    const can = state.carried > 0 && state.mode === 'play' && !state.shopOpen;
+    ui.btnDrop.classList.toggle('off', !can);
+    ui.btnDrop.classList.toggle('hot', can);
   }
   return pr;
 }
@@ -3092,15 +3542,15 @@ function renderShop() {
 }
 function attemptBuy(sec, idx) {
   let cost = 0, label = '';
-  if (sec === 'tool') { if (idx !== state.tool + 1) return false; cost = SHOP.tool.items[idx].cost; label = SHOP.tool.items[idx].name; }
-  else if (sec === 'carry') { if (idx !== state.carry + 1) return false; cost = SHOP.carry.items[idx].cost; label = SHOP.carry.items[idx].name; }
-  else if (sec === 'str') { if (idx !== state.str + 1) return false; cost = SHOP.str.costs[idx - 2]; label = '힘 Lv.' + idx; }
-  else if (sec === 'spd') { if (idx !== state.spd + 1) return false; cost = SHOP.spd.costs[idx - 2]; label = '속도 Lv.' + idx; }
+  if (sec === 'tool') { if (idx !== state.tool + 1 || idx >= SHOP.tool.items.length) return false; cost = SHOP.tool.items[idx].cost; label = SHOP.tool.items[idx].name; }
+  else if (sec === 'carry') { if (idx !== state.carry + 1 || idx >= SHOP.carry.items.length) return false; cost = SHOP.carry.items[idx].cost; label = SHOP.carry.items[idx].name; }
+  else if (sec === 'str') { if (idx !== state.str + 1 || idx - 2 >= SHOP.str.costs.length) return false; cost = SHOP.str.costs[idx - 2]; label = '힘 Lv.' + idx; }
+  else if (sec === 'spd') { if (idx !== state.spd + 1 || idx - 2 >= SHOP.spd.costs.length) return false; cost = SHOP.spd.costs[idx - 2]; label = '속도 Lv.' + idx; }
   else return false;
   if (state.money < cost) { toast('코인이 부족해요'); return false; }
   state.money -= cost;
   if (sec === 'tool') { state.tool = idx; setViewTool(idx); }
-  else if (sec === 'carry') state.carry = idx;
+  else if (sec === 'carry') { state.carry = idx; bumpCarryStack(); vehiclePop = 1; vehicleTierShown = -1; vehicleSnap = true; }
   else if (sec === 'str') state.str = idx;
   else if (sec === 'spd') state.spd = idx;
   Sfx.buy();
@@ -3318,6 +3768,7 @@ function refreshWorldFromState() {
   setViewTool(state.tool);
   carryVis = 0; carryShown = 0; carryStackPulse = 0;
   vmCarryGroup.visible = false; vmRoot.visible = !state.vmHidden;
+  resetCarrier();
   targetTree = null;
   swing.active = false; swing.t = 0; swing.hitDone = false; swing.seq = 0; swing.side = 0;
   hitStop = 0;
@@ -3327,7 +3778,7 @@ function applyLoad(d) {
   resetState();
   state.money = Math.max(0, Math.round(+d.money || 0));
   state.tool = clamp(d.tool | 0, 0, 4);
-  state.carry = clamp(d.carry | 0, 0, 4);
+  state.carry = clamp(d.carry | 0, 0, 5);
   state.str = clamp(d.str | 0, 1, 6);
   state.spd = clamp(d.spd | 0, 1, 6);
   state.stage = clamp(d.stage | 0, 0, STAGES.length);
@@ -3476,6 +3927,7 @@ function normKey(e) {
   if (c === 'KeyA' || c === 'ArrowLeft' || k === 'a' || k === 'ㅁ') return 'a';
   if (c === 'KeyD' || c === 'ArrowRight' || k === 'd' || k === 'ㅇ') return 'd';
   if (c === 'KeyE' || k === 'e' || k === 'ㄷ') return 'e';
+  if (c === 'KeyQ' || k === 'q' || k === 'ㅂ') return 'q';
   if (c === 'KeyB' || k === 'b' || k === 'ㅠ') return 'b';
   if (c === 'KeyM' || k === 'm' || k === 'ㅡ') return 'm';
   if (c === 'KeyF' || k === 'f' || k === 'ㄹ') return 'f';
@@ -3494,6 +3946,8 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat && state.mode === 'play' && !state.shopOpen) { Sfx.ensure(); chopHeld = true; startChop(); }
   } else if (nk === 'e') {
     if (!e.repeat && state.mode === 'play' && !state.shopOpen) doContextAction();
+  } else if (nk === 'q') {
+    if (!e.repeat && state.mode === 'play' && !state.shopOpen) dropOneLog();
   } else if (nk === 'b') {
     if (!e.repeat && state.mode === 'play') { if (state.shopOpen) closeShop(); else openShop(); }
   } else if (nk === 'm') {
@@ -3669,6 +4123,7 @@ function bindHold(el, downFn, upFn) {
 }
 bindHold(ui.btnChop, () => { if (state.mode === 'play' && !state.shopOpen) { chopHeld = true; startChop(); } }, () => { chopHeld = false; });
 bindHold(ui.btnPut, () => { if (state.mode === 'play' && !state.shopOpen) doContextAction(); }, () => {});
+bindHold(ui.btnDrop, () => { if (state.mode === 'play' && !state.shopOpen) dropOneLog(); }, () => {});
 
 /* 조이스틱 */
 let joyId = null, joyVec = { x: 0, y: 0 }, joyCenter = { x: 0, y: 0 };
@@ -3975,6 +4430,35 @@ function placeCarried() {
   Sfx.toss(); bumpCarryStack();
   updateHud(); saveDirty = true; updateActionPrompt();
   return placed;
+}
+/* v10: 들고 있는 통나무 한 개를 발앞에 살짝 톡 내려놓는다 (Q / ㅂ / 내려놓기 버튼) → E로 다시 줍기 */
+function dropOneLog() {
+  if (state.mode !== 'play' || state.shopOpen) return false;
+  if (state.carried <= 0) return false;
+  const p = state.player;
+  const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+  let dx = p.x, dz = p.z, g = null;
+  const tries = [0.95, 0.72, 0.48, 0.24, 0];
+  for (let i = 0; i < tries.length; i++) {
+    const d = tries[i];
+    const tx = p.x + fx * d, tz = p.z + fz * d;
+    const gg = groundAt(tx, tz);
+    if (!gg) continue;                      /* 앞이 물이면 발밑 쪽으로 당긴다 */
+    if (d > 0 && blockedByTree(tx, tz)) continue;
+    dx = tx; dz = tz; g = gg; break;
+  }
+  if (!g) { g = { y: p.gy }; dx = p.x; dz = p.z; }
+  const gy = g.y;
+  const pk = spawnPickup(dx, gy + REST_Y + 0.38, dz, gy, fx * 0.55, 0.9, fz * 0.55);
+  if (!pk) { toast('통나무를 놓을 자리가 없어요'); return false; }
+  pk.q.setFromEuler(new T.Euler(0, p.yaw + (Math.random() - 0.5) * 0.5, Math.PI / 2));
+  state.carried -= 1;
+  bumpCarryStack();
+  Sfx.dropLog();
+  updateHud();
+  saveDirty = true;
+  updateActionPrompt();
+  return true;
 }
 function doContextAction() {
   if (state.mode !== 'play' || state.shopOpen) return false;
@@ -4337,6 +4821,7 @@ function update(dt, t) {
   updateChop(dt, t);
   updateViewmodel(dt, t);
   updateCarryStack(dt, t);
+  updateCarrier(dt, t);
   updateTrees(dt);
   updatePickups(dt, t);
   updateLogHighlights(t);
@@ -4464,8 +4949,8 @@ function apiTotals() {
 }
 
 window.ISLAND_LUMBER = {
-  version: '8.0.0',
-  build: 'v8',
+  version: '10.0.0',
+  build: 'v10',
   data: {
     ISLANDS: ISLANDS.map((i) => ({ key: i.key, name: i.name, cx: i.cx, cz: i.cz, R: i.R })),
     TREE_TYPES: TREE_TYPES.map((t) => ({ key: t.key, name: t.name, logs: t.logs, hp: t.hp, island: t.island, count: t.count })),
@@ -4503,7 +4988,7 @@ window.ISLAND_LUMBER = {
   setUpgrades(o) {
     o = o || {};
     if (o.tool !== undefined) { state.tool = clamp(o.tool | 0, 0, 4); setViewTool(state.tool); }
-    if (o.carry !== undefined) state.carry = clamp(o.carry | 0, 0, 4);
+    if (o.carry !== undefined) { state.carry = clamp(o.carry | 0, 0, 5); vehicleTierShown = -1; vehicleSnap = true; }
     if (o.str !== undefined) state.str = clamp(o.str | 0, 1, 6);
     if (o.spd !== undefined) state.spd = clamp(o.spd | 0, 1, 6);
     state.carried = Math.min(state.carried, cap());
@@ -4516,6 +5001,7 @@ window.ISLAND_LUMBER = {
   action: doContextAction,
   pickupLogs: pickUpNearby,
   placeLogs: placeCarried,
+  dropLog() { return dropOneLog(); },
   prompt() { return computePrompt(); },
   logsNear() {
     const p = state.player;
@@ -4574,7 +5060,7 @@ window.ISLAND_LUMBER = {
   clearSave,
   setTitleCam(cam) { state.titleCam = cam || null; return state.titleCam; },
   setFreeCam(cam) { state.freeCam = cam || null; return state.freeCam; },
-  setViewModelVisible(v) { state.vmHidden = !v; if (!v) { vmRoot.visible = false; vmCarryGroup.visible = false; } else { vmRoot.visible = carryVis < 0.5; vmCarryGroup.visible = carryVis > 0.01; } return !!v; },
+  setViewModelVisible(v) { state.vmHidden = !v; if (!v) { vmRoot.visible = false; vmCarryGroup.visible = false; for (let i = 2; i <= 5; i++) if (VEHICLES[i]) VEHICLES[i].group.visible = false; } else { vmRoot.visible = carryVis < 0.5; vmCarryGroup.visible = carryVis > 0.01; } return !!v; },
   /* v8: 수종별 수관/몸통 메타 — 잎이 눈높이보다 얼마나 위에서 시작하는지 검증용 */
   treeInfo() {
     return TREE_TYPES.map((tt, ti) => {
@@ -4590,13 +5076,27 @@ window.ISLAND_LUMBER = {
       };
     });
   },
-  /* v8: 두 손 통나무 운반 뷰모델 상태 */
+  /* v8/v10: 1인칭 통나무 운반 뷰모델 상태 (맨손 3개 · 나무 지게 6개) */
   carryView() {
     return {
-      carried: state.carried, shown: carryShown, vis: +carryVis.toFixed(3),
+      carried: state.carried, shown: carryShown, vis: +carryVis.toFixed(3), tier: state.carry, tierName: CARRY_NAMES[state.carry],
       groupVisible: vmCarryGroup.visible, axeVisible: vmRoot.visible, toolHolderVisible: toolHolder.visible,
+      jigeVisible: !!(jigeGroup.visible && vmCarryGroup.visible), armVisible: !!(armGroup.visible && vmCarryGroup.visible),
       logsVisible: carryLogObjs.filter((l) => l.visible).length,
       logPos: carryLogObjs.map((l) => ({ v: l.visible, x: +l.position.x.toFixed(3), y: +l.position.y.toFixed(3), z: +l.position.z.toFixed(3) })),
+    };
+  },
+  /* v10: 세계 공간 운반 차량(나무 손수레 · 철제 카트 · 대형 수레 · 픽업 트럭) 상태 */
+  carrierInfo() {
+    const tier = state.carry; const v = VEHICLES[tier];
+    return {
+      tier: tier, name: CARRY_NAMES[tier], cap: cap(),
+      isJige: tier === 1, isWorldVehicle: tier >= 2,
+      vehicleBuilt: !!v, vehicleVisible: !!(v && v.group.visible),
+      vehiclePos: v ? { x: +v.group.position.x.toFixed(3), y: +v.group.position.y.toFixed(3), z: +v.group.position.z.toFixed(3), yaw: +v.group.rotation.y.toFixed(3), scale: +v.group.scale.x.toFixed(3) } : null,
+      cargoCap: v ? v.cargo.cap : 0, cargoShown: v ? v.cargo.shown : 0,
+      wheelSpin: +vehicleWheelSpin.toFixed(3), vis: +vehicleVis.toFixed(3),
+      jigeVisible: !!(jigeGroup.visible && vmCarryGroup.visible), armVisible: !!(armGroup.visible && vmCarryGroup.visible),
     };
   },
   /* v8: 마우스 포인터/엣지 회전 상태 */
@@ -4623,7 +5123,7 @@ window.ISLAND_LUMBER = {
     return { chipsActive, fwActive, splashActive, restPickups, flyingPickups };
   },
   localStorageRaw() { try { return localStorage.getItem(SAVE_KEY); } catch (e) { return null; } },
-  _internals: { scene, camera, renderer, Sfx, swing, vmScene, vmCam, vmRoot, vmPivot, toolHolder, carryStack, vmCarryGroup, carryLogObjs, treeGeos, mouseEdge, updateViewmodel, updateGhost, ghosts },
+  _internals: { scene, camera, renderer, Sfx, swing, vmScene, vmCam, vmRoot, vmPivot, toolHolder, carryStack, vmCarryGroup, carryLogObjs, armGroup, jigeGroup, vehicleRoot, VEHICLES, treeGeos, mouseEdge, updateViewmodel, updateGhost, ghosts },
 };
 
 /* ---------- 부트 ---------- */
