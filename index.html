@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="나무섬 3D">
 <title>나무섬 3D</title>
 <style>
 :root{
@@ -21,6 +25,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
   border-radius:10px; background:rgba(120,18,18,.92); color:#fff; font-size:11px; line-height:1.4; white-space:pre-wrap; display:none; }
 
 #stage{ position:fixed; left:0; top:0; width:100vw; height:100vh; overflow:hidden; background:#f3e2c6; }
+#stage.playing:not(.shop-open) #c{ cursor:none; }
 #c{ display:block; position:absolute; left:0; top:0; width:100%; height:100%; outline:none; }
 
 /* ---------- HUD ---------- */
@@ -214,6 +219,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
     <div id="hudTR">
       <button id="btnShop" class="hbtn" type="button">상점</button>
       <button id="btnSound" class="hbtn" type="button">소리</button>
+      <button id="btnFull" class="hbtn" type="button">전체화면</button>
       <button id="btnRot" class="hbtn hidden" type="button">가로</button>
     </div>
   </div>
@@ -232,7 +238,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 
   <div id="title">
     <div id="titleCard">
-      <div id="titleKicker">로우폴리 3D 벌목 · 섬 건설 · v5</div>
+      <div id="titleKicker">로우폴리 3D 벌목 · 섬 건설 · v6</div>
       <h1 id="gameTitle">나무섬 3D</h1>
       <p id="titleSub">세 개의 섬, 201그루의 나무, 2,271통나무, 60,000원의 꿈</p>
       <div id="titleBtns">
@@ -2721,6 +2727,7 @@ function attemptBuy(sec, idx) {
 function openShop() {
   if (state.mode !== 'play') return;
   state.shopOpen = true;
+  stageEl.classList.add('shop-open');
   mouseLookLast = null;
   releaseHeldInput();
   if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
@@ -2731,6 +2738,7 @@ function openShop() {
 function closeShop() {
   if (!state.shopOpen) return;
   state.shopOpen = false;
+  stageEl.classList.remove('shop-open');
   mouseLookLast = null;
   ui.shop.classList.add('hidden');
   Sfx.click();
@@ -2979,7 +2987,48 @@ function toStage(cx, cy) {
   return { x: cy, y: vh - cx };
 }
 
+function setTouchMode(on) {
+  if (touchUI === !!on) return;
+  touchUI = !!on;
+  state.touch = touchUI;
+  stageEl.classList.toggle('touch', touchUI);
+  if (typeof updateOrientBtns === 'function') updateOrientBtns();
+}
+const btnFullEl = document.getElementById('btnFull');
+function syncFullBtn() {
+  if (!btnFullEl) return;
+  const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  btnFullEl.textContent = fs ? '창모드' : '전체화면';
+}
+if (btnFullEl) {
+  btnFullEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const doc = document, el = document.documentElement;
+    const isFs = !!(doc.fullscreenElement || doc.webkitFullscreenElement);
+    try {
+      if (isFs) {
+        if (doc.exitFullscreen) doc.exitFullscreen();
+        else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+      } else {
+        if (el.requestFullscreen) {
+          const p = el.requestFullscreen();
+          if (p && p.catch) p.catch(() => toast('사파리 공유 → 홈 화면에 추가하면 전체화면 돼요!'));
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        } else {
+          toast('사파리 공유 → 홈 화면에 추가하면 전체화면 돼요!');
+        }
+      }
+    } catch (err) {
+      toast('사파리 공유 → 홈 화면에 추가하면 전체화면 돼요!');
+    }
+  });
+  document.addEventListener('fullscreenchange', syncFullBtn);
+  document.addEventListener('webkitfullscreenchange', syncFullBtn);
+}
+window.addEventListener('touchstart', () => setTouchMode(true), { passive: true });
 window.addEventListener('keydown', (e) => {
+  setTouchMode(false);
   const c = e.code;
   if (c === 'KeyW' || c === 'ArrowUp') keys.w = true;
   else if (c === 'KeyS' || c === 'ArrowDown') keys.s = true;
@@ -3009,6 +3058,7 @@ window.addEventListener('blur', () => { releaseHeldInput(); });
 canvasEl.addEventListener('contextmenu', (e) => e.preventDefault());
 canvasEl.addEventListener('pointerdown', (e) => {
   if (state.mode !== 'play' || state.shopOpen) return;
+  if (e.pointerType === 'mouse') setTouchMode(false);
   Sfx.ensure();
   const pt = toStage(e.clientX, e.clientY);
   if (e.pointerType === 'mouse' && !touchUI) {
@@ -3036,6 +3086,7 @@ canvasEl.addEventListener('pointerdown', (e) => {
   }
 });
 window.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') setTouchMode(false);
   if (state.mode !== 'play' || state.shopOpen) { mouseLookLast = null; return; }
   if (document.pointerLockElement === canvasEl) {
     state.player.yaw -= (e.movementX || 0) * 0.0022;
