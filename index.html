@@ -25,8 +25,11 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
   border-radius:10px; background:rgba(120,18,18,.92); color:#fff; font-size:11px; line-height:1.4; white-space:pre-wrap; display:none; }
 
 #stage{ position:fixed; left:0; top:0; width:100vw; height:100vh; overflow:hidden; background:#f3e2c6; }
-#stage.playing:not(.shop-open) #c{ cursor:none; }
-#c{ display:block; position:absolute; left:0; top:0; width:100%; height:100%; outline:none; }
+/* v8: 플레이 중에는 마우스 포인터를 완전히 숨긴다(상점·타이틀·엔딩에서는 정상 복원) */
+#stage.playing:not(.shop-open):not(.ending), #stage.playing:not(.shop-open):not(.ending) *{ cursor:none !important; }
+#c{ display:block; position:absolute; left:0; top:0; width:100%; height:100%; outline:none; cursor:inherit; }
+#title, #title *{ cursor:auto; }
+#title button, #title button *{ cursor:pointer; }
 
 /* ---------- HUD ---------- */
 #hud{ position:absolute; inset:0; pointer-events:none; z-index:20; display:none; }
@@ -246,7 +249,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 
   <div id="title">
     <div id="titleCard">
-      <div id="titleKicker">로우폴리 3D 벌목 · 섬 건설 · v7</div>
+      <div id="titleKicker">로우폴리 3D 벌목 · 섬 건설 · v8</div>
       <h1 id="gameTitle">나무섬 3D</h1>
       <p id="titleSub">세 개의 섬, 205그루의 나무, 2,353통나무, 60,000원의 꿈</p>
       <div id="titleBtns">
@@ -255,9 +258,9 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
       </div>
       <div id="saveSummary"></div>
       <div id="titleTips">
-        <div class="tip-desk">WASD 이동 · 마우스만 올려도 둘러보기(클릭 고정) · 클릭/Space 베기 · E 줍기/놓기 · B 상점 · M 소리 · F 전체화면</div>
+        <div class="tip-desk">WASD 이동 · 마우스만 올려도 둘러보기(클릭 고정, 화면 좌우 끝은 계속 회전) · 클릭/Space 베기 · E 줍기/놓기 · B 상점 · M 소리 · F 전체화면</div>
         <div class="tip-touch">왼쪽 스틱 이동 · 화면 드래그로 둘러보기 · 베기 / 줍기·놓기 버튼</div>
-        <div>나무를 베고 통나무를 직접 주워 건설 형태에 하나씩 놓아 10단계 건물을 완성하세요!</div>
+        <div>나무를 베고 통나무를 두 손으로 최대 3개까지 들고 날라 건설 형태에 하나씩 놓아 10단계 건물을 완성하세요!</div>
       </div>
     </div>
     <button id="btnRotTitle" class="hbtn hidden" type="button">가로</button>
@@ -377,14 +380,15 @@ const TREE_TYPES = [
   { key: 'ebony',  name: '흑단나무', logs: 15, hp: 65,  island: 2, count: 45, scale: [0.86, 1.16], space: 2.8, clear: 0.55 },
   { key: 'golden', name: '황금나무', logs: 25, hp: 100, island: 2, count: 21, scale: [0.9, 1.2],   space: 3.1, clear: 0.6 },
 ];
-/* v7: 나무별 몸통 반지름(육각 기둥 외접) · 패임 높이 · 패임 크기 (유닛 지오메트리 스케일) */
+/* v8: 나무별 몸통 반지름(육각 기둥 외접) · 패임 높이 · 패임 크기 (유닛 지오메트리 스케일)
+   — 모든 수종의 V자 패임을 가슴/눈높이(1.20~1.32m)로 통일하고, 몸통은 2.7m+까지 잎에 가리지 않게 비워 둔다 */
 const NOTCH_CFG = [
-  { r: 0.33, y: 0.88, w: 0.31, h: 0.33, d: 0.17 },  /* 소나무 */
-  { r: 0.43, y: 1.45, w: 0.40, h: 0.44, d: 0.21 },  /* 참나무 */
-  { r: 0.31, y: 1.50, w: 0.29, h: 0.32, d: 0.16 },  /* 단풍나무 */
-  { r: 0.36, y: 1.15, w: 0.34, h: 0.38, d: 0.18 },  /* 벚나무 */
-  { r: 0.50, y: 1.80, w: 0.46, h: 0.52, d: 0.24 },  /* 흑단나무 */
-  { r: 0.42, y: 1.35, w: 0.40, h: 0.42, d: 0.21 },  /* 황금나무 */
+  { r: 0.33, y: 1.20, w: 0.32, h: 0.34, d: 0.18 },  /* 소나무 */
+  { r: 0.43, y: 1.28, w: 0.42, h: 0.45, d: 0.22 },  /* 참나무 */
+  { r: 0.31, y: 1.25, w: 0.30, h: 0.33, d: 0.17 },  /* 단풍나무 */
+  { r: 0.36, y: 1.20, w: 0.35, h: 0.39, d: 0.19 },  /* 벚나무 */
+  { r: 0.50, y: 1.32, w: 0.48, h: 0.53, d: 0.25 },  /* 흑단나무 */
+  { r: 0.42, y: 1.30, w: 0.41, h: 0.43, d: 0.22 },  /* 황금나무 */
 ];
 
 /* 건설지(패드) 주변 나무 금지 구역 */
@@ -608,9 +612,19 @@ function part(geo, color, px, py, pz, sx, sy, sz, rx, ry, rz) {
 function mergeParts(parts) {
   const geos = [];
   let total = 0;
+  let foliageMinY = Infinity, maxY = -Infinity, trunkMinY = Infinity, trunkMaxY = -Infinity;
   for (const p of parts) {
     const g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
     g.applyMatrix4(p.m);
+    if (p.tag === 'f' || p.tag === 't') {
+      g.computeBoundingBox();
+      const bb = g.boundingBox;
+      if (bb) {
+        if (bb.max.y > maxY) maxY = bb.max.y;
+        if (p.tag === 'f' && bb.min.y < foliageMinY) foliageMinY = bb.min.y;
+        if (p.tag === 't') { if (bb.min.y < trunkMinY) trunkMinY = bb.min.y; if (bb.max.y > trunkMaxY) trunkMaxY = bb.max.y; }
+      }
+    }
     total += g.attributes.position.count;
     geos.push({ g, color: p.color });
   }
@@ -632,6 +646,7 @@ function mergeParts(parts) {
   out.setAttribute('position', new T.BufferAttribute(pos, 3));
   out.setAttribute('color', new T.BufferAttribute(col, 3));
   out.computeBoundingSphere();
+  out.userData = { foliageMinY: foliageMinY, maxY: maxY, trunkMinY: trunkMinY, trunkMaxY: trunkMaxY, vertexCount: total };
   return out;
 }
 
@@ -1164,72 +1179,242 @@ const foamUniforms = { uTime: { value: 0 }, uFogColor: { value: new T.Color(FOG_
 })();
 
 /* ============================================================
-   나무 (201그루) — 타입별 인스턴싱
+   나무 (205그루) — v8 프리미엄 로우폴리 수종
+   · 모든 수종의 몸통은 y=0 ~ 3m+ 까지 잎에 가리지 않고 완전히 드러남 (눈높이 1.7m 위로 잎이 시작)
+   · 밑동에 갈라진 뿌리 버팀대(3~5개), 살짝 휘고 마디 있는 다단 테이퍼 몸통
+   · 수종별 다층 비대칭 수관 (소나무 겹겹 소매, 참나무/단풍/벚꽃 군집 수관, 흑단 계단식 가지, 황금 신수)
+   · 각 수종은 여전히 하나의 버텍스컬러 지오메트리로 병합 → InstancedMesh 드로우콜 유지
    ============================================================ */
+const _taperCache = new Map();
+function taperGeo(rBot, rTop, h, seg) {
+  const key = rBot.toFixed(3) + '|' + rTop.toFixed(3) + '|' + h.toFixed(3) + '|' + (seg || 6);
+  let g = _taperCache.get(key);
+  if (!g) { g = new T.CylinderGeometry(rTop, rBot, h, seg || 6); _taperCache.set(key, g); }
+  return g;
+}
+/* 몸통 파츠(tag 't') / 잎 파츠(tag 'f') */
+function tp(list, geo, color, px, py, pz, sx, sy, sz, rx, ry, rz) {
+  const p = part(geo, color, px, py, pz, sx, sy, sz, rx, ry, rz); p.tag = 't'; list.push(p); return p;
+}
+function fp(list, geo, color, px, py, pz, sx, sy, sz, rx, ry, rz) {
+  const p = part(geo, color, px, py, pz, sx, sy, sz, rx, ry, rz); p.tag = 'f'; list.push(p); return p;
+}
+/* 테이퍼 진 몸통 마디: y0→y1 구간, 밑 rBot → 위 rTop, 축을 (ox,oz)만큼 옮김 */
+let _tpCur = null;
+const TREE_TRUNK_SEGS = [];
+function tseg(list, color, rBot, rTop, y0, y1, ox, oz, seg, rx, rz) {
+  if (_tpCur) _tpCur.push({ rBot, rTop, y0, y1, ox: ox || 0, oz: oz || 0 });
+  return tp(list, taperGeo(rBot, rTop, y1 - y0, seg || 6), color, ox || 0, (y0 + y1) / 2, oz || 0, 1, 1, 1, rx || 0, 0, rz || 0);
+}
+/* 밑동 뿌리 버팀대: 몸통 둘레 n개, 바깥으로 비스듬히 뻗은 쐐기 기둥 */
+function rootFins(list, color, n, rad, len, wide, tilt, phase) {
+  for (let i = 0; i < n; i++) {
+    const a = (phase || 0) + i * TAU / n;
+    const s = Math.sin(tilt), c = Math.cos(tilt);
+    const px = Math.cos(a) * (rad + s * len * 0.5);
+    const pz = Math.sin(a) * (rad + s * len * 0.5);
+    const py = c * len * 0.5 - 0.03;
+    tp(list, G.cone4, color, px, py, pz, wide, len, wide * 0.66, 0, -a, -tilt);
+  }
+}
+/* 껍질 결 / 옹이 디테일 (패임 높이대는 비워 둔다) */
+function barkDetail(list, c1, c2, items) {
+  for (const it of items) tp(list, G.box, it[4] ? c2 : c1, it[0], it[1], it[2], it[3], it[5], it[6], 0, it[7] || 0, it[8] || 0);
+}
+
 function geoTreePine() {
-  return mergeParts([
-    part(G.cyl6, 0x7c5230, 0, 1.15, 0, 0.66, 2.3, 0.66),
-    part(G.cone7, 0x3b7a39, 0, 2.55, 0, 3.9, 2.5, 3.9),
-    part(G.cone7, 0x468b40, 0, 3.95, 0, 3.1, 2.3, 3.1),
-    part(G.cone7, 0x519a47, 0, 5.25, 0, 2.35, 2.1, 2.35),
-    part(G.cone7, 0x5eac51, 0, 6.45, 0, 1.6, 1.9, 1.6),
+  const L = [];
+  _tpCur = [];
+  const bk = 0x7c5230, bkd = 0x5f3b1d, bkl = 0x96693a;
+  /* 몸통: y=1.20(패임 높이)에서 r=0.33 → 위로 갈수록 가늘고 살짝 굽음 */
+  tseg(L, bk, 0.45, 0.33, 0.00, 1.20, 0, 0, 6);
+  tseg(L, bk, 0.356, 0.25, 1.13, 2.52, 0.028, 0.008, 6, 0, 0.020);
+  tseg(L, bk, 0.279, 0.17, 2.45, 4.15, 0.072, 0.000, 6, 0, 0.026);
+  tseg(L, bk, 0.198, 0.10, 4.08, 6.30, 0.115, -0.015, 6, 0, 0.018);
+  tseg(L, bk, 0.127, 0.035, 6.22, 9.10, 0.138, -0.022, 6, 0, 0.010);
+  rootFins(L, bkd, 4, 0.38, 1.00, 0.62, 0.54, 0.55);
+  barkDetail(L, bkl, bkd, [
+    [0.33, 0.52, 0.10, 0.07, 0, 0.78, 0.05, 0.55, 0.05],
+    [-0.30, 1.70, 0.12, 0.06, 1, 0.86, 0.05, -0.42, -0.04],
+    [0.16, 2.58, -0.21, 0.06, 0, 0.80, 0.05, 1.25, 0.03],
   ]);
+  /* 잎: 가장 낮은 소매 밑변 y≈3.15 (눈높이 1.7m 훨씬 위) */
+  fp(L, G.cone7, 0x2f6a36, 0.05, 4.48, 0.02, 5.40, 2.52, 5.40, 0.045, 0.00, 0.048);
+  fp(L, G.cone7, 0x3b7a39, -0.05, 5.58, -0.02, 4.35, 2.26, 4.35, -0.052, 0.50, -0.046);
+  fp(L, G.cone7, 0x468b40, 0.06, 6.68, 0.02, 3.35, 2.06, 3.35, 0.050, 1.00, 0.042);
+  fp(L, G.cone7, 0x519a47, -0.04, 7.68, -0.01, 2.30, 1.86, 2.30, -0.046, 1.50, -0.040);
+  fp(L, G.cone7, 0x5eac51, 0.035, 8.58, 0.015, 1.38, 1.74, 1.38, 0.032, 2.00, 0.030);
+  /* 비대칭 곁가지 잎솔 */
+  fp(L, G.cone6, 0x3f833c, 1.12, 5.62, 0.46, 1.55, 1.65, 1.55, 0.48, 0.00, -0.52);
+  fp(L, G.cone6, 0x4e9644, -1.02, 6.62, -0.36, 1.28, 1.45, 1.28, -0.36, 0.40, 0.58);
+  fp(L, G.cone6, 0x2b6234, 0.55, 7.45, -0.85, 1.05, 1.30, 1.05, 0.52, 1.1, -0.30);
+  TREE_TRUNK_SEGS.push(_tpCur);
+  return mergeParts(L);
 }
+
 function geoTreeOak() {
-  return mergeParts([
-    part(G.cyl6, 0x6d4829, 0, 1.75, 0, 0.86, 3.5, 0.86),
-    part(G.box, 0x6d4829, 0.85, 3.15, 0.1, 2.0, 0.3, 0.3, 0, 0, 0.5),
-    part(G.box, 0x6d4829, -0.8, 3.3, -0.1, 1.7, 0.28, 0.28, 0, 0, -0.55),
-    part(G.ico, 0xe0772b, 0, 5.3, 0, 5.4, 4.4, 5.4),
-    part(G.ico, 0xf2a13f, 1.5, 4.5, 0.7, 3.5, 3.0, 3.5),
-    part(G.ico, 0xc95c22, -1.4, 5.7, -0.6, 3.3, 3.0, 3.3),
-    part(G.ico, 0xf5b955, 0.2, 6.9, 0.1, 2.8, 2.4, 2.8),
+  const L = [];
+  _tpCur = [];
+  const bk = 0x6d4829, bkd = 0x57361c, bkl = 0x855c34;
+  tseg(L, bk, 0.58, 0.43, 0.00, 1.28, 0, 0, 6);
+  tseg(L, bk, 0.462, 0.37, 1.21, 2.62, 0.035, 0.018, 6, 0, 0.018);
+  tseg(L, bk, 0.398, 0.27, 2.55, 4.40, 0.018, -0.028, 6, 0, -0.022);
+  rootFins(L, bkd, 4, 0.49, 1.30, 0.82, 0.52, 0.22);
+  /* 굵은 가지 4개: 모두 y=3.3m 위에서 뻗어 나간다 */
+  tp(L, taperGeo(0.18, 0.085, 2.20, 5), bk, 1.03, 4.16, 0.30, 1, 1, 1, 0.14, 0, -0.86);
+  tp(L, taperGeo(0.17, 0.080, 2.10, 5), bk, -1.00, 4.22, -0.26, 1, 1, 1, -0.12, 0, 0.84);
+  tp(L, taperGeo(0.14, 0.065, 2.05, 5), bk, 0.06, 4.80, 0.95, 1, 1, 1, 0.78, 0, 0.02);
+  tp(L, taperGeo(0.13, 0.060, 1.95, 5), bk, -0.10, 5.06, -0.88, 1, 1, 1, -0.80, 0, 0.06);
+  barkDetail(L, bkl, bkd, [
+    [0.43, 0.60, 0.13, 0.08, 0, 0.86, 0.06, 0.50, 0.05],
+    [-0.40, 1.86, 0.14, 0.07, 1, 0.92, 0.06, -0.46, -0.05],
+    [0.10, 2.45, 0.36, 0.07, 0, 0.78, 0.06, 0.18, -0.04],
   ]);
+  /* 풍성한 가을 군집 수관 — 가장 낮은 잎 밑면 y≈3.55 */
+  fp(L, G.ico, 0xe0772b, 0.05, 6.65, 0.00, 5.20, 4.00, 5.20, 0.10, 0.3, 0.06);
+  fp(L, G.ico, 0xf2a13f, 1.72, 5.45, 0.72, 3.45, 2.90, 3.45, -0.12, 0.8, -0.15);
+  fp(L, G.ico, 0xc95c22, -1.62, 5.72, -0.62, 3.30, 2.80, 3.30, 0.15, 1.6, 0.12);
+  fp(L, G.ico, 0xf5b955, 0.34, 5.02, 1.50, 2.95, 2.65, 2.95, 0.20, 0.2, 0.10);
+  fp(L, G.ico, 0xd96a26, -0.36, 5.22, -1.45, 2.85, 2.55, 2.85, -0.18, 1.0, -0.10);
+  fp(L, G.ico, 0xffc76b, 0.28, 8.15, 0.25, 2.90, 2.35, 2.90, 0.08, 0.6, 0.14);
+  fp(L, G.ico, 0xee8d33, -0.92, 7.42, -0.30, 2.35, 1.95, 2.35, -0.10, 1.3, -0.12);
+  fp(L, G.ico, 0xf7b148, 0.95, 7.05, -0.75, 1.90, 1.60, 1.90, 0.12, 0.4, 0.10);
+  TREE_TRUNK_SEGS.push(_tpCur);
+  return mergeParts(L);
 }
+
 function geoTreeMaple() {
-  return mergeParts([
-    part(G.cyl6, 0x7a5232, 0, 2.1, 0, 0.62, 4.2, 0.62),
-    part(G.box, 0x7a5232, 0.7, 2.3, 0.08, 1.35, 0.25, 0.25, 0, 0, 0.55),
-    part(G.box, 0x7a5232, -0.7, 2.5, -0.08, 1.5, 0.24, 0.24, 0, 0, -0.6),
-    part(G.ico, 0xd8452a, 0, 5.1, 0, 4.5, 3.9, 4.5),
-    part(G.ico, 0xea632f, 1.25, 4.3, 0.5, 2.9, 2.5, 2.9),
-    part(G.ico, 0xbf331f, -1.15, 5.4, -0.45, 2.9, 2.5, 2.9),
-    part(G.ico, 0xf49340, 0, 6.4, 0, 2.5, 2.1, 2.5),
+  const L = [];
+  _tpCur = [];
+  const bk = 0x7a5232, bkd = 0x603d22, bkl = 0x936742;
+  tseg(L, bk, 0.42, 0.31, 0.00, 1.25, 0, 0, 6);
+  tseg(L, bk, 0.340, 0.245, 1.18, 2.72, 0.030, 0.010, 6, 0, 0.022);
+  tseg(L, bk, 0.273, 0.16, 2.65, 4.55, 0.006, -0.020, 6, 0, -0.022);
+  tseg(L, bk, 0.188, 0.05, 4.48, 6.30, -0.030, -0.010, 6, 0, -0.010);
+  rootFins(L, bkd, 4, 0.36, 0.98, 0.58, 0.52, 0.85);
+  tp(L, taperGeo(0.12, 0.055, 1.75, 5), bk, 0.72, 4.32, 0.24, 1, 1, 1, 0.15, 0, -0.72);
+  tp(L, taperGeo(0.11, 0.050, 1.65, 5), bk, -0.68, 4.38, -0.22, 1, 1, 1, -0.14, 0, 0.70);
+  tp(L, taperGeo(0.09, 0.045, 1.55, 5), bk, 0.02, 4.78, 0.66, 1, 1, 1, 0.70, 0, 0.02);
+  barkDetail(L, bkl, bkd, [
+    [0.31, 0.55, 0.08, 0.06, 0, 0.76, 0.05, 0.52, 0.05],
+    [-0.27, 1.78, 0.10, 0.055, 1, 0.82, 0.05, -0.46, -0.04],
   ]);
+  /* 불타는 단풍 군집 — 가장 낮은 잎 밑면 y≈3.65 */
+  fp(L, G.ico, 0xd8452a, 0.00, 6.35, 0.00, 4.40, 3.70, 4.40, 0.10, 0.4, 0.06);
+  fp(L, G.ico, 0xea632f, 1.32, 5.35, 0.52, 2.95, 2.55, 2.95, -0.12, 0.9, -0.14);
+  fp(L, G.ico, 0xbf331f, -1.24, 5.58, -0.46, 2.85, 2.45, 2.85, 0.14, 1.7, 0.12);
+  fp(L, G.ico, 0xf49340, 0.40, 4.98, 1.15, 2.60, 2.30, 2.60, 0.18, 0.2, 0.10);
+  fp(L, G.ico, 0xe2552a, -0.32, 5.12, -1.10, 2.50, 2.20, 2.50, -0.18, 1.1, -0.10);
+  fp(L, G.ico, 0xffa24d, 0.16, 7.80, 0.10, 2.65, 2.10, 2.65, 0.08, 0.5, 0.12);
+  fp(L, G.ico, 0xc73c22, -0.72, 7.05, -0.22, 2.05, 1.70, 2.05, -0.10, 1.4, -0.10);
+  fp(L, G.ico, 0xffb35c, 0.70, 6.85, 0.55, 1.75, 1.45, 1.75, 0.12, 0.3, 0.10);
+  TREE_TRUNK_SEGS.push(_tpCur);
+  return mergeParts(L);
 }
+
 function geoTreeCherry() {
-  return mergeParts([
-    part(G.cyl6, 0x513a45, 0, 1.6, 0, 0.72, 3.2, 0.72),
-    part(G.box, 0x513a45, 0.8, 2.6, 0.09, 1.5, 0.26, 0.26, 0, 0, 0.52),
-    part(G.box, 0x513a45, -0.75, 2.7, -0.08, 1.6, 0.24, 0.24, 0, 0, -0.58),
-    part(G.ico, 0xffb3cd, 0, 4.05, 0, 5.0, 3.4, 5.0),
-    part(G.ico, 0xff9cc4, 1.5, 3.6, 0.6, 3.2, 2.6, 3.2),
-    part(G.ico, 0xffd2e2, -1.3, 4.25, -0.5, 3.0, 2.4, 3.0),
-    part(G.ico, 0xffa4ca, 0.2, 5.25, 0, 2.8, 2.2, 2.8),
+  const L = [];
+  _tpCur = [];
+  const bk = 0x513a45, bkd = 0x3f2c36, bkl = 0x6a4f5a;
+  tseg(L, bk, 0.49, 0.36, 0.00, 1.20, 0, 0, 6);
+  tseg(L, bk, 0.392, 0.285, 1.13, 2.56, 0.032, 0.012, 6, 0, 0.022);
+  tseg(L, bk, 0.314, 0.20, 2.49, 3.95, 0.055, -0.012, 6, 0, 0.012);
+  rootFins(L, bkd, 4, 0.41, 1.02, 0.62, 0.50, 0.40);
+  tp(L, taperGeo(0.13, 0.06, 2.05, 5), bk, 1.02, 4.12, 0.34, 1, 1, 1, 0.14, 0, -0.82);
+  tp(L, taperGeo(0.12, 0.055, 1.95, 5), bk, -0.98, 4.18, -0.30, 1, 1, 1, -0.12, 0, 0.80);
+  tp(L, taperGeo(0.10, 0.050, 1.85, 5), bk, 0.06, 4.55, 0.88, 1, 1, 1, 0.72, 0, 0.02);
+  barkDetail(L, bkl, bkd, [
+    [0.36, 0.55, 0.10, 0.065, 0, 0.76, 0.05, 0.52, 0.04],
+    [-0.32, 1.78, 0.11, 0.055, 1, 0.82, 0.05, -0.46, -0.04],
   ]);
+  /* 넓게 퍼진 벚꽃 우산 수관 — 가장 낮은 잎 밑면 y≈3.75 */
+  fp(L, G.ico, 0xffb3cd, 0.02, 5.78, 0.00, 5.00, 3.40, 5.00, 0.09, 0.3, 0.05);
+  fp(L, G.ico, 0xff9cc4, 1.86, 5.18, 0.68, 3.15, 2.70, 3.15, -0.12, 0.8, -0.14);
+  fp(L, G.ico, 0xffd2e2, -1.78, 5.38, -0.58, 3.05, 2.62, 3.05, 0.14, 1.6, 0.12);
+  fp(L, G.ico, 0xffa4ca, 0.34, 4.98, 1.42, 2.75, 2.40, 2.75, 0.18, 0.2, 0.10);
+  fp(L, G.ico, 0xffc4da, -0.38, 5.10, -1.36, 2.68, 2.32, 2.68, -0.18, 1.1, -0.10);
+  fp(L, G.ico, 0xffe0ec, 0.20, 7.02, 0.15, 2.72, 2.16, 2.72, 0.08, 0.5, 0.12);
+  fp(L, G.ico, 0xff8fbd, -0.85, 6.42, -0.30, 2.10, 1.75, 2.10, -0.10, 1.4, -0.10);
+  fp(L, G.ico, 0xffc0d8, 0.88, 6.22, 0.42, 1.85, 1.50, 1.85, 0.12, 0.3, 0.10);
+  TREE_TRUNK_SEGS.push(_tpCur);
+  return mergeParts(L);
 }
+
 function geoTreeEbony() {
-  return mergeParts([
-    part(G.cone6, 0x2e2633, 0.55, 0.6, 0.4, 1.1, 1.2, 1.1),
-    part(G.cone6, 0x2e2633, -0.55, 0.6, 0.35, 1.1, 1.2, 1.1),
-    part(G.cone6, 0x2e2633, 0, 0.6, -0.55, 1.1, 1.2, 1.1),
-    part(G.cyl6, 0x2e2633, 0, 2.35, 0, 1.0, 4.7, 1.0),
-    part(G.cone6, 0x1d4a47, 0, 4.75, 0, 4.4, 3.0, 4.4),
-    part(G.cone6, 0x276058, 0, 6.15, 0, 3.4, 2.6, 3.4),
-    part(G.cone6, 0x2f6f63, 0, 7.35, 0, 2.2, 2.2, 2.2),
+  const L = [];
+  _tpCur = [];
+  const bk = 0x2e2633, bkd = 0x231c28, bkl = 0x3d3245;
+  tseg(L, bk, 0.70, 0.50, 0.00, 1.32, 0, 0, 6);
+  tseg(L, bk, 0.537, 0.41, 1.25, 3.00, 0.030, 0.012, 6, 0, 0.018);
+  tseg(L, bk, 0.441, 0.30, 2.93, 5.05, 0.052, -0.010, 6, 0, 0.018);
+  tseg(L, bk, 0.330, 0.18, 4.98, 7.55, 0.080, -0.020, 6, 0, 0.016);
+  tseg(L, bk, 0.208, 0.055, 7.48, 10.55, 0.095, -0.020, 6, 0, 0.008);
+  rootFins(L, bkd, 5, 0.58, 1.50, 0.92, 0.52, 0.30);
+  barkDetail(L, bkl, bkd, [
+    [0.50, 0.66, 0.15, 0.085, 0, 0.96, 0.06, 0.52, 0.05],
+    [-0.48, 2.05, 0.15, 0.075, 1, 1.02, 0.06, -0.46, -0.05],
+    [0.18, 3.00, 0.41, 0.07, 0, 0.90, 0.06, 0.22, -0.04],
   ]);
+  /* 흑단 계단식 수관 — 가장 낮은 단 밑변 y≈3.60 */
+  fp(L, G.cone6, 0x1d4a47, 0.06, 4.72, 0.02, 6.20, 2.24, 6.20, 0.048, 0.00, 0.050);
+  fp(L, G.cone6, 0x235650, -0.06, 6.02, -0.02, 5.05, 2.08, 5.05, -0.054, 0.60, -0.048);
+  fp(L, G.cone6, 0x2a655b, 0.05, 7.28, 0.02, 4.00, 1.94, 4.00, 0.052, 1.20, 0.042);
+  fp(L, G.cone6, 0x307264, -0.04, 8.48, -0.01, 2.90, 1.82, 2.90, -0.048, 1.80, -0.040);
+  fp(L, G.cone6, 0x3a8071, 0.03, 9.58, 0.01, 1.85, 1.78, 1.85, 0.036, 2.40, 0.030);
+  /* 옆으로 크게 뻗은 들쭉한 가지 소매 */
+  fp(L, G.cone6, 0x1a4341, 1.45, 5.02, 0.58, 2.10, 1.70, 2.10, 0.50, 0.00, -0.56);
+  fp(L, G.cone6, 0x276058, -1.36, 5.42, -0.42, 1.85, 1.55, 1.85, -0.34, 0.40, 0.58);
+  TREE_TRUNK_SEGS.push(_tpCur);
+  return mergeParts(L);
 }
+
 function geoTreeGolden() {
-  return mergeParts([
-    part(G.cyl6, 0xa67a2e, 0, 2.0, 0, 0.84, 4.0, 0.84),
-    part(G.ico, 0xffc63a, 0, 5.25, 0, 4.8, 3.9, 4.8),
-    part(G.ico, 0xffdc6a, 1.35, 4.55, 0.6, 3.0, 2.5, 3.0),
-    part(G.ico, 0xe8a021, -1.25, 5.65, -0.5, 3.0, 2.5, 3.0),
-    part(G.ico, 0xffe98a, 0, 6.85, 0, 2.5, 2.1, 2.5),
+  const L = [];
+  _tpCur = [];
+  const bk = 0xa67a2e, bkd = 0x886222, bkl = 0xd2a64a;
+  tseg(L, bk, 0.58, 0.42, 0.00, 1.30, 0, 0, 6);
+  tseg(L, bk, 0.454, 0.34, 1.23, 2.90, 0.032, 0.012, 6, 0, 0.018);
+  tseg(L, bk, 0.370, 0.24, 2.83, 4.70, 0.052, -0.012, 6, 0, 0.014);
+  tseg(L, bk, 0.270, 0.10, 4.63, 8.20, 0.066, -0.015, 6, 0, 0.010);
+  rootFins(L, bkd, 4, 0.47, 1.22, 0.76, 0.52, 0.65);
+  barkDetail(L, bkl, bkd, [
+    [0.42, 0.60, 0.12, 0.075, 0, 0.86, 0.06, 0.52, 0.05],
+    [-0.40, 1.92, 0.13, 0.065, 1, 0.90, 0.06, -0.46, -0.05],
+    [0.14, 2.70, 0.34, 0.06, 0, 0.82, 0.06, 0.20, -0.04],
   ]);
+  /* 빛나는 황금 신수 수관 — 가장 낮은 잎 밑면 y≈3.85 */
+  fp(L, G.ico, 0xffc63a, 0.04, 6.72, 0.00, 5.00, 4.00, 5.00, 0.10, 0.3, 0.06);
+  fp(L, G.ico, 0xffdc6a, 1.62, 5.55, 0.64, 3.20, 2.80, 3.20, -0.12, 0.8, -0.14);
+  fp(L, G.ico, 0xe8a021, -1.52, 5.82, -0.56, 3.00, 2.70, 3.00, 0.14, 1.6, 0.12);
+  fp(L, G.ico, 0xffe98a, 0.36, 5.12, 1.36, 2.80, 2.55, 2.80, 0.18, 0.2, 0.10);
+  fp(L, G.ico, 0xeeb030, -0.36, 5.26, -1.30, 2.70, 2.45, 2.70, -0.18, 1.1, -0.10);
+  fp(L, G.ico, 0xffe98a, 0.14, 8.82, 0.12, 2.85, 2.36, 2.85, 0.08, 0.5, 0.12);
+  fp(L, G.ico, 0xffd257, -0.86, 7.98, -0.24, 2.15, 1.80, 2.15, -0.10, 1.4, -0.10);
+  fp(L, G.ico, 0xfff3b8, 0.86, 7.72, 0.38, 1.90, 1.55, 1.90, 0.12, 0.3, 0.10);
+  /* 빛나는 수정(옥타헤드론) 장식 */
+  fp(L, G.octa, 0xfff6c8, 0.10, 9.78, 0.08, 0.72, 1.25, 0.72, 0, 0.4, 0);
+  fp(L, G.octa, 0xfff0a8, 2.06, 6.02, 0.86, 0.42, 1.02, 0.42, 0.2, 0.9, -0.2);
+  fp(L, G.octa, 0xfff0a8, -1.98, 6.42, -0.74, 0.40, 0.96, 0.40, -0.2, 1.7, 0.2);
+  fp(L, G.octa, 0xffe98a, 0.46, 10.02, -0.34, 0.34, 0.80, 0.34, 0.1, 0.2, 0.2);
+  TREE_TRUNK_SEGS.push(_tpCur);
+  return mergeParts(L);
 }
 
 const treeGeos = [geoTreePine(), geoTreeOak(), geoTreeMaple(), geoTreeCherry(), geoTreeEbony(), geoTreeGolden()];
+/* v8: 테이퍼 진 몸통 프로파일에서 패임 높이의 실제 몸통 반지름을 계산해 cfg.r 보정 (뿌리 버팀대 제외) */
+treeGeos.forEach((g, ti) => {
+  const cfg = NOTCH_CFG[ti];
+  const segs = TREE_TRUNK_SEGS[ti] || [];
+  let bestR = 0;
+  for (const sg of segs) {
+    if (cfg.y >= sg.y0 - 0.03 && cfg.y <= sg.y1 + 0.03) {
+      const k = clamp((cfg.y - sg.y0) / Math.max(1e-6, sg.y1 - sg.y0), 0, 1);
+      const r = sg.rBot + (sg.rTop - sg.rBot) * k + Math.hypot(sg.ox, sg.oz);
+      if (r > bestR) bestR = r;
+    }
+  }
+  if (bestR > 0.1) cfg.r = Math.round(bestR * 0.97 * 1000) / 1000;
+});
 const treeMats = TREE_TYPES.map((tt, i) => i === 5
   ? new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.42, metalness: 0.35, emissive: new T.Color(0x7a4d00).convertSRGBToLinear(), emissiveIntensity: 0.4 })
   : new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0.0 }));
@@ -1313,8 +1498,8 @@ function writeTreeShadow(tree) {
   if (tree.state === 'up' || tree.state === 'falling') {
     const s = tree.scale;
     _tq.setFromAxisAngle(_yAxis, 0.259);
-    _ts.set(1.9 * s, 1, 3.8 * s);
-    _tv.set(tree.x + SHADOW_DIR.x * 2.6 * s, tree.y + 0.13, tree.z + SHADOW_DIR.z * 2.6 * s);
+    _ts.set(2.35 * s, 1, 4.5 * s);
+    _tv.set(tree.x + SHADOW_DIR.x * 3.1 * s, tree.y + 0.13, tree.z + SHADOW_DIR.z * 3.1 * s);
   } else {
     _tq.identity(); _ts.set(0, 0, 0);
   }
@@ -2529,67 +2714,178 @@ function setViewTool(tier) {
 }
 setViewTool(0);
 
-/* ---------- v5: 손에 든 통나무 더미 표시 (뷰모델 왼쪽 아래) ---------- */
-const carryStack = new T.Group();
-vmScene.add(carryStack);
-const CARRY_VIS = 15;
-const carryLogs = [];
+/* ---------- v8: 두 손 1인칭 통나무 운반 (최대 3개를 양팔에 안아 든다) ---------- */
+const vmCarryGroup = new T.Group();
+vmCarryGroup.visible = false;
+vmScene.add(vmCarryGroup);
+const carryStack = vmCarryGroup;   /* 이전 이름 호환 (내부 API) */
+const CARRY_LOG_N = 3;
+const carryLogObjs = [];
 let carryStackPulse = 0;
-(function initCarryStack() {
-  const bodyGeo = new T.CylinderGeometry(0.038, 0.038, 0.24, 7);
-  const endGeo = new T.CylinderGeometry(0.030, 0.030, 0.012, 7);
-  const matA = M(0xb5814a, { roughness: 0.74, flatShading: true });
-  const matB = M(0x9f6d3a, { roughness: 0.8, flatShading: true });
-  const matEnd = M(0xe7c487, { roughness: 0.6, flatShading: true });
-  for (let i = 0; i < CARRY_VIS; i++) {
-    const row = Math.floor(i / 3), col = i % 3;
-    const lg = new T.Group();
-    const body = new T.Mesh(bodyGeo, i % 2 ? matB : matA);
-    body.rotation.z = Math.PI / 2;
-    lg.add(body);
-    for (const s of [-1, 1]) {
-      const e = new T.Mesh(endGeo, matEnd);
-      e.rotation.z = Math.PI / 2;
-      e.position.x = s * 0.122;
-      lg.add(e);
-    }
-    lg.position.set((col - 1) * 0.255 + (row % 2 ? 0.045 : 0), row * 0.068, (i % 2) * 0.014 - (row % 2) * 0.012);
-    lg.rotation.y = ((i * 0.37) % 0.22) - 0.11;
-    lg.visible = false;
-    lg.userData.aT = 0;
-    carryStack.add(lg);
-    carryLogs.push(lg);
+let carryVis = 0;            /* 0 = 도끼 든 손, 1 = 통나무 안은 두 손 */
+let carryShown = 0;          /* 지금 화면에 보이는 통나무 수 (0~3) */
+
+/* 3개 배치: [x, y, z, rotY, rotZ] — 1개 가운데 / 2개 좌우 나란히 / 3개는 밑 2개 + 위 1개 */
+const CARRY_POS = {
+  1: [[0.00, -0.285, -0.945, 0.02, 0.012]],
+  2: [[-0.085, -0.296, -0.905, 0.085, 0.030], [0.095, -0.306, -0.985, -0.075, -0.030]],
+  3: [[-0.108, -0.300, -0.894, 0.098, 0.038], [0.112, -0.312, -0.992, -0.088, -0.038], [0.018, -0.172, -0.942, 0.02, 0.010]],
+};
+
+(function buildCarryViewmodel() {
+  const barkA = 0x8a5a34, barkB = 0x7c5030, barkD = 0x6f4627, grain = 0x5e3a1e, sap = 0xe8c488, sap2 = 0xcf9f60;
+  const skin = 0xd99a6c, skinD = 0xcd8b5e, skinL = 0xe4aa7a, sleeve = 0x7d3f25, cuffC = 0xd8c4a0;
+
+  function bar(parent, color, p0, p1, w, d, opts) {
+    const a = new T.Vector3(p0[0], p0[1], p0[2]), b = new T.Vector3(p1[0], p1[1], p1[2]);
+    const len = a.distanceTo(b);
+    const m = new T.Mesh(new T.BoxGeometry(w, len, d), M(color, opts || { roughness: 0.84, flatShading: true }));
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    parent.add(m);
+    return m;
   }
-  carryStack.visible = false;
+
+  /* 통나무 1개: 7각 껍질 몸통 + 은은한 껍질 결 고리 + 옹이 + 밝은 생목 단면 */
+  function buildLog(seed) {
+    const g = new T.Group();
+    const L = 0.80, R = 0.070;
+    const body = new T.Mesh(new T.CylinderGeometry(R * 0.93, R, L, 7), M(seed % 2 ? barkB : barkA, { roughness: 0.9, flatShading: true }));
+    body.rotation.z = Math.PI / 2;
+    g.add(body);
+    for (let i = 0; i < 3; i++) {
+      const x = -L * 0.30 + i * L * 0.29 + (seed % 3) * 0.012;
+      const band = new T.Mesh(new T.CylinderGeometry(R * 1.03, R * 1.03, 0.016, 7), M(barkD, { roughness: 0.95, flatShading: true }));
+      band.rotation.z = Math.PI / 2; band.position.x = x;
+      g.add(band);
+    }
+    /* 껍질 결 방향의 은은한 결선 */
+    for (let i = 0; i < 2; i++) {
+      const gr = new T.Mesh(new T.BoxGeometry(L * 0.62, 0.012, 0.022), M(grain, { roughness: 0.96, flatShading: true }));
+      gr.position.set((seed % 2 ? 0.08 : -0.08) + i * 0.05, R * 0.78, R * (0.42 - i * 0.8));
+      gr.rotation.y = (i ? 0.16 : -0.12) + (seed % 3) * 0.04;
+      g.add(gr);
+    }
+    for (const s of [-1, 1]) {
+      const cap = new T.Mesh(new T.CylinderGeometry(R * 0.76, R * 0.76, 0.018, 7), M(sap, { roughness: 0.58, flatShading: true }));
+      cap.rotation.z = Math.PI / 2; cap.position.x = s * (L / 2 + 0.005);
+      g.add(cap);
+      const ring = new T.Mesh(new T.CylinderGeometry(R * 0.96, R * 0.96, 0.008, 7), M(sap2, { roughness: 0.78, flatShading: true }));
+      ring.rotation.z = Math.PI / 2; ring.position.x = s * (L / 2 - 0.002);
+      g.add(ring);
+    }
+    /* 옹이 */
+    const knot = new T.Mesh(new T.CylinderGeometry(0.022, 0.03, 0.026, 6), M(barkD, { roughness: 0.96, flatShading: true }));
+    knot.position.set((seed % 2 ? 0.5 : -0.5) * L * 0.20, R * 0.72, R * 0.56); knot.rotation.x = 0.6;
+    g.add(knot);
+    return g;
+  }
+  for (let i = 0; i < CARRY_LOG_N; i++) {
+    const lg = buildLog(i);
+    lg.visible = false;
+    lg.userData.pop = 0;
+    vmCarryGroup.add(lg);
+    carryLogObjs.push(lg);
+  }
+
+  /* 양팔: 아래 양쪽 모서리에서 올라와 통나무 양끝을 손바닥으로 받치고 손가락을 앞쪽으로 감아쥔다 */
+  for (const s of [-1, 1]) {
+    /* 셔터 소매 → 걷어 올린 소매 끝 → 맨살 팔뚝 */
+    bar(vmCarryGroup, sleeve, [s * 0.80, -0.93, -0.56], [s * 0.615, -0.535, -0.855], 0.215, 0.215);
+    bar(vmCarryGroup, sleeve, [s * 0.60, -0.62, -0.75], [s * 0.575, -0.50, -0.86], 0.235, 0.235);
+    bar(vmCarryGroup, cuffC, [s * 0.625, -0.535, -0.862], [s * 0.565, -0.465, -0.898], 0.225, 0.225);
+    bar(vmCarryGroup, skinD, [s * 0.555, -0.452, -0.905], [s * 0.475, -0.385, -0.932], 0.145, 0.145);
+    /* 손바닥 (위를 향해 통나무 밑을 받침) */
+    const palm = new T.Mesh(new T.BoxGeometry(0.165, 0.068, 0.20), M(skin, { roughness: 0.8, flatShading: true }));
+    palm.position.set(s * 0.422, -0.402, -0.928);
+    palm.rotation.z = s * 0.16;
+    vmCarryGroup.add(palm);
+    /* 손등 연결부 */
+    const back = new T.Mesh(new T.BoxGeometry(0.16, 0.07, 0.06), M(skinD, { roughness: 0.82, flatShading: true }));
+    back.position.set(s * 0.418, -0.37, -0.862);
+    back.rotation.z = s * 0.14;
+    vmCarryGroup.add(back);
+    /* 손가락 4개: 통나무 앞면을 밑에서 위로 감아쥠 (손가락마다 마디 높이가 조금씩 다름) */
+    const fh = [0.116, 0.134, 0.128, 0.110];
+    const frx = [-0.30, -0.24, -0.26, -0.34];
+    for (let k = 0; k < 4; k++) {
+      const fx = s * (0.340 + k * 0.052);
+      const f = new T.Mesh(new T.BoxGeometry(0.043, fh[k], 0.056), M(k % 2 ? skin : skinL, { roughness: 0.82, flatShading: true }));
+      f.position.set(fx, -0.318 + fh[k] * 0.42, -0.847 + k * 0.005);
+      f.rotation.x = frx[k]; f.rotation.z = -s * 0.10;
+      vmCarryGroup.add(f);
+    }
+    /* 엄지: 통나무 위쪽을 눌러줌 */
+    const th = new T.Mesh(new T.BoxGeometry(0.05, 0.05, 0.135), M(skinL, { roughness: 0.82, flatShading: true }));
+    th.position.set(s * 0.425, -0.212, -0.905);
+    th.rotation.z = -s * 0.34; th.rotation.x = 0.10; th.rotation.y = -s * 0.35;
+    vmCarryGroup.add(th);
+  }
 })();
 function bumpCarryStack() { carryStackPulse = 1; }
+function axeInUse() {
+  return (swing.active && state.tool !== 4) || (state.tool === 4 && state.sawActive);
+}
 function updateCarryStack(dt, t) {
-  const n = state.carried;
-  const show = n > 0 && state.mode !== 'title';
-  carryStack.visible = show;
+  const n = Math.min(state.carried, CARRY_LOG_N);
+  const busy = axeInUse();
+  const wantCarry = state.mode !== 'title' && n > 0 && !busy;
+  if (busy) {
+    /* v8: 베기/전기톱 순간에는 두 손 통나무를 재빨리 내려놓고 도끼가 바로 나온다 */
+    carryVis = Math.max(0, carryVis - dt * 14);
+  } else {
+    const target = wantCarry ? 1 : 0;
+    carryVis += (target - carryVis) * (1 - Math.exp(-16 * dt));
+    if (Math.abs(target - carryVis) < 0.002) carryVis = target;
+  }
+  carryStackPulse = Math.max(0, carryStackPulse - dt * 4.5);
+  const hidden = !!state.vmHidden;
+  const show = carryVis > 0.05 && !hidden && !(busy && carryVis < 0.6);
+  vmCarryGroup.visible = show;
   if (show) {
     const halfH = Math.tan(vmCam.fov * Math.PI / 360);
-    const halfW = halfH * vmCam.aspect;
-    const sc = clamp(halfW / 0.925, 0.46, 1.0) * 0.98;
-    carryStackPulse = Math.max(0, carryStackPulse - dt * 4.5);
-    const pop = 1 + 0.14 * carryStackPulse;
-    carryStack.scale.setScalar(sc * pop);
-    if (state.touch) carryStack.position.set(-halfW * 0.62 + 0.04, -halfH * 0.62, -1.0);
-    else carryStack.position.set(-halfW * 0.68 + 0.16, -halfH * 0.70 + Math.sin(t * 1.8) * 0.006, -1.0);
+    const halfW = halfH * (vmCam.aspect || 1.6);
+    const sc = clamp(halfW / 0.925, 0.34, 0.80);
+    const walking = state.player.moveLen > 0.15 && state.mode === 'play';
+    const bobY = walking ? Math.sin(state.player.walkPhase * 2.0) * 0.020 * state.player.moveLen : 0;
+    const swayX = walking ? Math.cos(state.player.walkPhase) * 0.018 * state.player.moveLen : 0;
+    const swayR = walking ? Math.sin(state.player.walkPhase) * 0.018 * state.player.moveLen : 0;
+    const idleY = Math.sin(t * 1.7) * 0.005;
+    const rise = easeOut(clamp(carryVis, 0, 1));
+    vmCarryGroup.position.set(swayX, (1 - rise) * -0.42 + bobY + idleY - 0.048, 0);
+    vmCarryGroup.rotation.z = swayR;
+    vmCarryGroup.scale.setScalar(sc * (1 + 0.07 * carryStackPulse));
   }
-  for (let i = 0; i < carryLogs.length; i++) {
-    const lg = carryLogs[i];
+  const layout = CARRY_POS[n] || [];
+  for (let i = 0; i < carryLogObjs.length; i++) {
+    const lg = carryLogObjs[i];
     const on = i < n;
-    lg.visible = on;
+    if (on !== lg.visible) {
+      lg.visible = on;
+      if (on) {
+        const tgt = layout[i];
+        lg.userData.pop = 1;
+        lg.position.set(tgt[0], tgt[1] - 0.09, tgt[2]);
+        lg.rotation.set(0, tgt[3], tgt[4]);
+      }
+    }
     if (on) {
-      lg.userData.aT = Math.min(1, lg.userData.aT + dt / 0.17);
-      const k = lg.userData.aT;
-      const s = k >= 1 ? 1 : easeOutBack(k);
-      lg.scale.setScalar(Math.max(0.001, s));
-    } else lg.userData.aT = 0;
+      const tgt = layout[i];
+      const k = Math.min(1, dt * 14);
+      lg.position.x += (tgt[0] - lg.position.x) * k;
+      lg.position.y += (tgt[1] - lg.position.y) * k;
+      lg.position.z += (tgt[2] - lg.position.z) * k;
+      lg.rotation.y += (tgt[3] - lg.rotation.y) * k;
+      lg.rotation.z += (tgt[4] - lg.rotation.z) * k;
+      lg.userData.pop = Math.max(0, lg.userData.pop - dt * 3.8);
+      const ps = 1 + 0.16 * lg.userData.pop;
+      lg.scale.setScalar(ps);
+    }
   }
+  carryShown = show ? n : 0;
+  /* v8: 통나무를 들면 도끼(과 그 손)를 내려 숨기고, 스윙/전기톱 때만 다시 든다 */
+  vmRoot.visible = !hidden && (carryVis < 0.5 || !show);
 }
-
 /* 스윙 상태 (05 로직과 공유) · v7: 좌우 교대(대각 내려치기 ↔ 낮은 수평 베기) */
 const swing = { active: false, t: 0, dur: 0.42, hitDone: false, kick: 0, side: 0, seq: 0 };
 const SWING_W = [
@@ -2834,6 +3130,7 @@ function closeShop() {
 }
 function releaseHeldInput() {
   chopHeld = false; mouseDown = false; mouseLookLast = null;
+  mouseEdge.active = false;
   keys.w = keys.s = keys.a = keys.d = false;
   joyVec.x = 0; joyVec.y = 0; joyId = null;
   if (ui.joyKnob) ui.joyKnob.style.transform = 'translate(-50%,-50%)';
@@ -2927,6 +3224,7 @@ bindStartTap(ui.btnContinue, true);
 function showEnding() {
   if (state.shopOpen) { state.shopOpen = false; ui.shop.classList.add('hidden'); }
   state.mode = 'ending';
+  stageEl.classList.add('ending');
   releaseHeldInput();
   if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
   const rows = [
@@ -2943,7 +3241,7 @@ function showEnding() {
   fireworksBurst(STAGES[9].x, STAGES[9].y + 12, STAGES[9].z, [0xffd75e, 0xff9a5c, 0x9fe6ff, 0xfff0b0]);
   updateHud();
 }
-ui.btnEndStay.addEventListener('click', () => { ui.ending.classList.add('hidden'); state.mode = 'play'; Sfx.click(); });
+ui.btnEndStay.addEventListener('click', () => { ui.ending.classList.add('hidden'); stageEl.classList.remove('ending'); state.mode = 'play'; Sfx.click(); });
 ui.btnEndNew.addEventListener('click', () => { ui.ending.classList.add('hidden'); startGame(false); });
 
 /* ---------- 게임 시작 / 저장 적용 ---------- */
@@ -3018,6 +3316,8 @@ function refreshWorldFromState() {
   p.pitch = clamp(p.pitch, -1.2, 1.18);
   p.moveLen = 0; p.walkPhase = 0;
   setViewTool(state.tool);
+  carryVis = 0; carryShown = 0; carryStackPulse = 0;
+  vmCarryGroup.visible = false; vmRoot.visible = !state.vmHidden;
   targetTree = null;
   swing.active = false; swing.t = 0; swing.hitDone = false; swing.seq = 0; swing.side = 0;
   hitStop = 0;
@@ -3055,6 +3355,7 @@ function startGame(fromSave) {
   ui.shop.classList.add('hidden');
   ui.ending.classList.add('hidden');
   ui.title.classList.add('hidden');
+  stageEl.classList.remove('ending');
   stageEl.classList.add('playing');
   releaseHeldInput();
   mouseLookLast = null;
@@ -3084,8 +3385,10 @@ function blockedByTree(x, z) {
   for (const t of allTrees) {
     if (t.state !== 'up') continue;
     const dx = x - t.x, dz = z - t.z;
-    if (dx > 1 || dx < -1 || dz > 1 || dz < -1) continue;
-    const rr = 0.6;
+    if (dx > 1.2 || dx < -1.2 || dz > 1.2 || dz < -1.2) continue;
+    /* v8: 굵어진 밑동에 맞춰 수종별 충돌 반지름 (기본 0.6 유지) */
+    const cfg = NOTCH_CFG[t.type] || NOTCH_CFG[0];
+    const rr = Math.max(0.6, cfg.r * 1.3 * t.scale);
     if (dx * dx + dz * dz < rr * rr) return true;
   }
   return false;
@@ -3124,6 +3427,7 @@ function setTouchMode(on) {
     if (ui.joyKnob) ui.joyKnob.style.transform = 'translate(-50%,-50%)';
     lookPointers.clear();
   }
+  if (touchUI) mouseEdge.active = false;
   if (typeof updateOrientBtns === 'function') updateOrientBtns();
   if (typeof updateHud === 'function') updateHud();
   if (typeof updateActionPrompt === 'function') updateActionPrompt();
@@ -3246,7 +3550,26 @@ canvasEl.addEventListener('mousedown', (e) => {
   e.preventDefault();
 });
 let lastPtrDedupe = { x: -99999, y: -99999, t: -1e9 };
+/* v8: 마우스가 화면 좌우 끝 12%에 머무르면 그 방향으로 계속 회전 (PointerLock이 막혀도 360° 둘러보기) */
+const EDGE_FRAC = 0.12, EDGE_TURN_RATE = 2.6, MOUSE_DELTA_MAX = 90;
+const mouseEdge = { active: false, x: 0, y: 0, dir: 0, depth: 0 };
+function updateEdgeTurn(dt) {
+  mouseEdge.dir = 0; mouseEdge.depth = 0;
+  if (state.mode !== 'play' || state.shopOpen || touchUI) return;
+  if (document.pointerLockElement === canvasEl) return;
+  if (!mouseEdge.active) return;
+  const nx = mouseEdge.x / Math.max(1, vw);
+  let dir = 0, depth = 0;
+  if (nx < EDGE_FRAC) { dir = 1; depth = (EDGE_FRAC - nx) / EDGE_FRAC; }
+  else if (nx > 1 - EDGE_FRAC) { dir = -1; depth = (nx - (1 - EDGE_FRAC)) / EDGE_FRAC; }
+  if (depth <= 0) return;
+  depth = Math.min(1, depth);
+  mouseEdge.dir = dir; mouseEdge.depth = depth;
+  state.player.yaw += dir * EDGE_TURN_RATE * depth * dt;
+}
 function applyMouseLook(dx, dy, sx, sy) {
+  dx = clamp(dx, -MOUSE_DELTA_MAX, MOUSE_DELTA_MAX);
+  dy = clamp(dy, -MOUSE_DELTA_MAX, MOUSE_DELTA_MAX);
   state.player.yaw -= dx * sx;
   state.player.pitch = clamp(state.player.pitch - dy * sy, -1.25, 1.18);
 }
@@ -3258,8 +3581,10 @@ function processMouseEvent(e, src) {
   if (locked) {
     if (src !== 'mouse') return;           /* 락 중에는 mousemove movementX/Y만 사용 */
     setTouchMode(false);
+    mouseEdge.active = false;
     if (state.mode !== 'play' || state.shopOpen) { mouseLookLast = null; return; }
-    const mx = e.movementX || 0, my = e.movementY || 0;
+    const mx = clamp(e.movementX || 0, -MOUSE_DELTA_MAX, MOUSE_DELTA_MAX);
+    const my = clamp(e.movementY || 0, -MOUSE_DELTA_MAX, MOUSE_DELTA_MAX);
     if (mx || my) applyMouseLook(mx, my, 0.0022, 0.0021);
     return;
   }
@@ -3269,6 +3594,7 @@ function processMouseEvent(e, src) {
     lastPtrDedupe.x = e.clientX; lastPtrDedupe.y = e.clientY; lastPtrDedupe.t = now;
   }
   setTouchMode(false);   /* 진짜 마우스 이벤트를 보는 즉시 터치 UI를 내리고 카메라를 돌린다 */
+  mouseEdge.active = true; mouseEdge.x = e.clientX; mouseEdge.y = e.clientY;
   if (state.mode !== 'play' || state.shopOpen) { mouseLookLast = null; return; }
   const cx = e.clientX, cy = e.clientY;
   if (!mouseLookLast) { mouseLookLast = { x: cx, y: cy }; return; }
@@ -3306,12 +3632,13 @@ window.addEventListener('mouseup', (e) => {
   mouseLookLast = null;
 });
 document.addEventListener('pointerlockchange', () => {
-  mouseLookLast = null;
+  mouseLookLast = null; mouseEdge.active = false;
   if (document.pointerLockElement !== canvasEl) { mouseDown = false; chopHeld = false; }
 });
-canvasEl.addEventListener('pointerleave', () => { mouseLookLast = null; });
-document.addEventListener('mouseleave', () => { mouseLookLast = null; });
-window.addEventListener('mouseout', (e) => { if (!e.relatedTarget) mouseLookLast = null; });
+document.addEventListener('pointerlockerror', () => { mouseEdge.active = true; });
+canvasEl.addEventListener('pointerleave', () => { mouseLookLast = null; mouseEdge.active = false; });
+document.addEventListener('mouseleave', () => { mouseLookLast = null; mouseEdge.active = false; });
+window.addEventListener('mouseout', (e) => { if (!e.relatedTarget) { mouseLookLast = null; mouseEdge.active = false; } });
 
 /* 터치 버튼 (꾹 누르기) */
 function bindHold(el, downFn, upFn) {
@@ -3360,6 +3687,7 @@ ui.joy.addEventListener('pointercancel', joyRelease);
 
 /* ---------- 플레이어 ---------- */
 function updatePlayer(dt, t) {
+  updateEdgeTurn(dt);
   const p = state.player;
   let f = 0, s = 0;
   if (keys.w) f += 1; if (keys.s) f -= 1; if (keys.d) s += 1; if (keys.a) s -= 1;
@@ -4121,7 +4449,8 @@ function apiTotals() {
 }
 
 window.ISLAND_LUMBER = {
-  version: '1.0.0',
+  version: '8.0.0',
+  build: 'v8',
   data: {
     ISLANDS: ISLANDS.map((i) => ({ key: i.key, name: i.name, cx: i.cx, cz: i.cz, R: i.R })),
     TREE_TYPES: TREE_TYPES.map((t) => ({ key: t.key, name: t.name, logs: t.logs, hp: t.hp, island: t.island, count: t.count })),
@@ -4143,6 +4472,7 @@ window.ISLAND_LUMBER = {
       shopOpen: state.shopOpen, rotated: state.rotated, touch: state.touch, muted: state.muted,
       finished: state.finished, pickups: pickups.length, swingActive: swing.active, swingT: swing.t, swingSide: swing.side, swingSeq: swing.seq, hitStop: hitStop, targetTree: targetTree ? targetTree.id : null,
       pendingCarry: pendingCarry(), pendingPlace: pendingPlace(),
+      carryShown: carryShown, carryVis: +carryVis.toFixed(3), axeVisible: vmRoot.visible, carryVisible: vmCarryGroup.visible,
       viewport: { vw, vh },
     };
   },
@@ -4229,7 +4559,46 @@ window.ISLAND_LUMBER = {
   clearSave,
   setTitleCam(cam) { state.titleCam = cam || null; return state.titleCam; },
   setFreeCam(cam) { state.freeCam = cam || null; return state.freeCam; },
-  setViewModelVisible(v) { vmRoot.visible = !!v; return vmRoot.visible; },
+  setViewModelVisible(v) { state.vmHidden = !v; if (!v) { vmRoot.visible = false; vmCarryGroup.visible = false; } else { vmRoot.visible = carryVis < 0.5; vmCarryGroup.visible = carryVis > 0.01; } return !!v; },
+  /* v8: 수종별 수관/몸통 메타 — 잎이 눈높이보다 얼마나 위에서 시작하는지 검증용 */
+  treeInfo() {
+    return TREE_TYPES.map((tt, ti) => {
+      const g = treeGeos[ti];
+      const m = g.userData || {};
+      const cfg = NOTCH_CFG[ti];
+      return {
+        key: tt.key, name: tt.name, scale: tt.scale, count: tt.count, hp: tt.hp, logs: tt.logs,
+        height: m.maxY, foliageMinY: m.foliageMinY, foliageMinAtSmallScale: m.foliageMinY * tt.scale[0],
+        foliageMinAtBigScale: m.foliageMinY * tt.scale[1],
+        trunkTopY: m.trunkMaxY, vertexCount: m.vertexCount,
+        notch: { r: cfg.r, y: cfg.y, w: cfg.w, h: cfg.h, d: cfg.d },
+      };
+    });
+  },
+  /* v8: 두 손 통나무 운반 뷰모델 상태 */
+  carryView() {
+    return {
+      carried: state.carried, shown: carryShown, vis: +carryVis.toFixed(3),
+      groupVisible: vmCarryGroup.visible, axeVisible: vmRoot.visible, toolHolderVisible: toolHolder.visible,
+      logsVisible: carryLogObjs.filter((l) => l.visible).length,
+      logPos: carryLogObjs.map((l) => ({ v: l.visible, x: +l.position.x.toFixed(3), y: +l.position.y.toFixed(3), z: +l.position.z.toFixed(3) })),
+    };
+  },
+  /* v8: 마우스 포인터/엣지 회전 상태 */
+  mouseDebug() {
+    let cursor = '', stageCursor = '', childCursors = {};
+    try {
+      cursor = getComputedStyle(canvasEl).cursor;
+      stageCursor = getComputedStyle(stageEl).cursor;
+      for (const id of ['hud', 'btnShop', 'hint', 'actPill']) { const el = document.getElementById(id); if (el) childCursors[id] = getComputedStyle(el).cursor; }
+    } catch (e) {}
+    return {
+      locked: document.pointerLockElement === canvasEl,
+      touchUI: touchUI, edge: { active: mouseEdge.active, x: Math.round(mouseEdge.x), y: Math.round(mouseEdge.y), dir: mouseEdge.dir, depth: +mouseEdge.depth.toFixed(3) },
+      cursor: cursor, stageCursor: stageCursor, childCursors: childCursors,
+      stageClass: stageEl.className, yaw: +state.player.yaw.toFixed(4), pitch: +state.player.pitch.toFixed(4),
+    };
+  },
   fx() {
     let chipsActive = 0; for (const c of chips) if (c.life > 0) chipsActive++;
     let fwActive = 0; for (const p of fwPool.parts) if (p.life > 0) fwActive++;
@@ -4239,7 +4608,7 @@ window.ISLAND_LUMBER = {
     return { chipsActive, fwActive, splashActive, restPickups, flyingPickups };
   },
   localStorageRaw() { try { return localStorage.getItem(SAVE_KEY); } catch (e) { return null; } },
-  _internals: { scene, camera, renderer, Sfx, swing, vmScene, vmCam, vmRoot, vmPivot, toolHolder, carryStack, updateViewmodel, updateGhost, ghosts },
+  _internals: { scene, camera, renderer, Sfx, swing, vmScene, vmCam, vmRoot, vmPivot, toolHolder, carryStack, vmCarryGroup, carryLogObjs, treeGeos, mouseEdge, updateViewmodel, updateGhost, ghosts },
 };
 
 /* ---------- 부트 ---------- */
