@@ -5111,7 +5111,7 @@ function getNotch(t) {
 function applyTreeDamage(t, dmg) {
   if (t.state !== 'up') return;
   const p = state.player;
-  t.hp -= dmg;
+  t.hp -= (/[?&]1hit=1\b/.test(location.search) ? Math.max(dmg, t.hp) : dmg);
   t.shake = 1; t.shakeT = 0;
   const dx = t.x - p.x, dz = t.z - p.z;
   const d = Math.hypot(dx, dz) || 1;
