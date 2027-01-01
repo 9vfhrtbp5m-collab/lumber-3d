@@ -62,6 +62,14 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
   font-size:13px; font-weight:800; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:0 4px 14px rgba(40,25,5,.22); white-space:nowrap; }
 .hbtn:active{ transform:scale(.96); background:rgba(255,211,92,.25); }
 .hbtn.on{ background:rgba(255,211,92,.88); color:#2a1d06; border-color:#fff3c4; }
+/* v7: 키보드/마우스 모드 — 화면을 비운다 (터치 조작 숨김 + 상단 버튼은 얇은 유리 알약) */
+#stage:not(.touch) #touchUI{ display:none !important; }
+#stage:not(.touch) #hudTR{ gap:5px; }
+#stage:not(.touch) .hbtn{ min-width:0; height:30px; padding:0 10px; border-radius:9px; font-size:11px; font-weight:800; letter-spacing:.01em;
+  opacity:.62; background:rgba(30,24,14,.42); border-color:rgba(255,244,220,.18); box-shadow:none;
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); transition:opacity .15s, background .15s; }
+#stage:not(.touch) .hbtn:hover{ opacity:1; background:rgba(36,29,18,.62); }
+#stage:not(.touch) .hbtn.on{ opacity:.9; }
 #btnRotTitle{ position:absolute; top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); }
 
 #crosshair{ position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%;
@@ -212,7 +220,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
     <div id="hudTC">
       <div id="objPill">
         <span id="objStage">1단계</span><span class="sep">·</span><span id="objName">통나무 징검다리</span>
-        <b id="objCount">(0/5)</b><span id="objReward">+40원</span>
+        <b id="objCount">(0/18)</b><span id="objReward">+40원</span>
       </div>
       <div id="objBar"><div id="objFill"></div></div>
     </div>
@@ -238,16 +246,16 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 
   <div id="title">
     <div id="titleCard">
-      <div id="titleKicker">로우폴리 3D 벌목 · 섬 건설 · v6</div>
+      <div id="titleKicker">로우폴리 3D 벌목 · 섬 건설 · v7</div>
       <h1 id="gameTitle">나무섬 3D</h1>
-      <p id="titleSub">세 개의 섬, 201그루의 나무, 2,271통나무, 60,000원의 꿈</p>
+      <p id="titleSub">세 개의 섬, 205그루의 나무, 2,353통나무, 60,000원의 꿈</p>
       <div id="titleBtns">
         <button id="btnContinue" class="big-btn primary" type="button">이어하기</button>
         <button id="btnNew" class="big-btn" type="button">새 게임</button>
       </div>
       <div id="saveSummary"></div>
       <div id="titleTips">
-        <div class="tip-desk">WASD 이동 · 마우스만 올려도 둘러보기(클릭 고정) · 클릭/Space 베기 · E 줍기/놓기 · B 상점</div>
+        <div class="tip-desk">WASD 이동 · 마우스만 올려도 둘러보기(클릭 고정) · 클릭/Space 베기 · E 줍기/놓기 · B 상점 · M 소리 · F 전체화면</div>
         <div class="tip-touch">왼쪽 스틱 이동 · 화면 드래그로 둘러보기 · 베기 / 줍기·놓기 버튼</div>
         <div>나무를 베고 통나무를 직접 주워 건설 형태에 하나씩 놓아 10단계 건물을 완성하세요!</div>
       </div>
@@ -359,15 +367,24 @@ const ISLANDS = [
     grass: [0xf29cbb, 0xffb9cf, 0x9fce63], rock: [0xc69a7e, 0xaa7f68, 0xdcb69a], rim: 0xefc7ad },
 ];
 
-/* 6 + 30 + 19 + 80 + 45 + 21 = 201 trees */
-/* 로그: 6*3 + 30*5 + 19*6 + 80*10 + 45*15 + 21*25 = 18+150+114+800+675+525 = 2,282 */
+/* v7: 10 + 30 + 19 + 80 + 45 + 21 = 205 trees */
+/* v7 로그: 10*4 + 30*6 + 19*7 + 80*10 + 45*15 + 21*25 = 40+180+133+800+675+525 = 2,353 */
 const TREE_TYPES = [
-  { key: 'pine',   name: '소나무',   logs: 3,  hp: 4.2,  island: 0, count: 6,  scale: [0.86, 1.14], space: 2.7, clear: 0.55 },
-  { key: 'oak',    name: '참나무',   logs: 5,  hp: 6.0,  island: 1, count: 30, scale: [0.86, 1.2],  space: 3.0, clear: 0.6 },
-  { key: 'maple',  name: '단풍나무', logs: 6,  hp: 6.9,  island: 1, count: 19, scale: [0.86, 1.16], space: 2.8, clear: 0.55 },
-  { key: 'cherry', name: '벚나무',   logs: 10, hp: 10.5, island: 2, count: 80, scale: [0.8, 1.15],  space: 2.5, clear: 0.5 },
-  { key: 'ebony',  name: '흑단나무', logs: 15, hp: 15.0, island: 2, count: 45, scale: [0.86, 1.16], space: 2.8, clear: 0.55 },
-  { key: 'golden', name: '황금나무', logs: 25, hp: 24.0, island: 2, count: 21, scale: [0.9, 1.2],   space: 3.1, clear: 0.6 },
+  { key: 'pine',   name: '소나무',   logs: 4,  hp: 10,  island: 0, count: 10, scale: [0.86, 1.14], space: 2.7, clear: 0.55 },
+  { key: 'oak',    name: '참나무',   logs: 6,  hp: 22,  island: 1, count: 30, scale: [0.86, 1.2],  space: 3.0, clear: 0.6 },
+  { key: 'maple',  name: '단풍나무', logs: 7,  hp: 30,  island: 1, count: 19, scale: [0.86, 1.16], space: 2.8, clear: 0.55 },
+  { key: 'cherry', name: '벚나무',   logs: 10, hp: 45,  island: 2, count: 80, scale: [0.8, 1.15],  space: 2.5, clear: 0.5 },
+  { key: 'ebony',  name: '흑단나무', logs: 15, hp: 65,  island: 2, count: 45, scale: [0.86, 1.16], space: 2.8, clear: 0.55 },
+  { key: 'golden', name: '황금나무', logs: 25, hp: 100, island: 2, count: 21, scale: [0.9, 1.2],   space: 3.1, clear: 0.6 },
+];
+/* v7: 나무별 몸통 반지름(육각 기둥 외접) · 패임 높이 · 패임 크기 (유닛 지오메트리 스케일) */
+const NOTCH_CFG = [
+  { r: 0.33, y: 0.88, w: 0.31, h: 0.33, d: 0.17 },  /* 소나무 */
+  { r: 0.43, y: 1.45, w: 0.40, h: 0.44, d: 0.21 },  /* 참나무 */
+  { r: 0.31, y: 1.50, w: 0.29, h: 0.32, d: 0.16 },  /* 단풍나무 */
+  { r: 0.36, y: 1.15, w: 0.34, h: 0.38, d: 0.18 },  /* 벚나무 */
+  { r: 0.50, y: 1.80, w: 0.46, h: 0.52, d: 0.24 },  /* 흑단나무 */
+  { r: 0.42, y: 1.35, w: 0.40, h: 0.42, d: 0.21 },  /* 황금나무 */
 ];
 
 /* 건설지(패드) 주변 나무 금지 구역 */
@@ -389,14 +406,15 @@ const CLEARINGS = [
   { i: 2, x: 0, z: -152, r: 6.8 },      // 10단계 누각
 ];
 
-/* 10단계: need 합 2,271 / reward 합 60,000 */
+/* v7 10단계: need 합 2,336 / reward 합 60,000
+   섬별 공급: 섬1 40 ≥ 18+20=38 (+2) · 섬1+2 353 ≥ 346 (+7) · 전체 2,353 ≥ 2,336 (+17) */
 const STAGES = [
-  { name: '통나무 징검다리',     need: 5,    reward: 40,    x: 0,    z: -16.5,  island: 0, rotY: 0 },
-  { name: '숲길 이정표 & 쉼터',  need: 12,   reward: 100,   x: -8.5, z: 2.5,    island: 0, rotY: 1.85 },
-  { name: '산속 작은 정자',      need: 24,   reward: 220,   x: -13,  z: -57,    island: 1, rotY: 2.06 },
-  { name: '거대 물레방아',       need: 45,   reward: 440,   x: 19,   z: -71,    island: 1, rotY: -1.218 },
-  { name: '목조 감시탑',         need: 75,   reward: 900,   x: -13,  z: -83,    island: 1, rotY: 0.6 },
-  { name: '산악 출렁다리',       need: 120,  reward: 1800,  x: 0,    z: -91,    island: 1, rotY: 0 },
+  { name: '통나무 징검다리',     need: 18,   reward: 40,    x: 0,    z: -16.5,  island: 0, rotY: 0 },
+  { name: '숲길 이정표 & 쉼터',  need: 20,   reward: 100,   x: -8.5, z: 2.5,    island: 0, rotY: 1.85 },
+  { name: '산속 작은 정자',      need: 28,   reward: 220,   x: -13,  z: -57,    island: 1, rotY: 2.06 },
+  { name: '거대 물레방아',       need: 52,   reward: 440,   x: 19,   z: -71,    island: 1, rotY: -1.218 },
+  { name: '목조 감시탑',         need: 88,   reward: 900,   x: -13,  z: -83,    island: 1, rotY: 0.6 },
+  { name: '산악 출렁다리',       need: 140,  reward: 1800,  x: 0,    z: -91,    island: 1, rotY: 0 },
   { name: '풍차 제재소',         need: 190,  reward: 3500,  x: -24,  z: -140,   island: 2, rotY: 2.034 },
   { name: '숲속 기차역',         need: 300,  reward: 7000,  x: 22,   z: -140,   island: 2, rotY: -2.07 },
   { name: '나무 롤러코스터',     need: 500,  reward: 14000, x: 0,    z: -180,   island: 2, rotY: 0 },
@@ -411,16 +429,16 @@ const PLACE_R = 6.5;
 const REST_Y = 0.24;
 const TOOL_NAMES = ['낡은 돌도끼', '철도끼', '쌍날 도끼', '황금 도끼', '전기톱'];
 const CARRY_NAMES = ['맨손', '나무 손수레', '철제 카트', '대형 수레', '픽업 트럭'];
-const TOOL_DMG = [1.0, 1.9, 3.2, 5.0];
-const SAW_DPS = 10.0;
+const TOOL_DMG = [1.0, 2.2, 4.0, 7.0];
+const SAW_DPS = 16.0;
 
 const SHOP = {
   tool: { title: '장비', sub: '공격력 · 도끼 외형 업그레이드', total: 20000, items: [
     { name: '낡은 돌도끼', cost: 0,     desc: '기본 · 공격 1.0' },
-    { name: '철도끼',      cost: 180,   desc: '공격 1.9 · 강철 날' },
-    { name: '쌍날 도끼',   cost: 1200,  desc: '공격 3.2 · 쌍날' },
-    { name: '황금 도끼',   cost: 4500,  desc: '공격 5.0 · 황금날' },
-    { name: '전기톱',      cost: 14120, desc: '초당 10.0 · 자동 벌목' },
+    { name: '철도끼',      cost: 180,   desc: '공격 2.2 · 강철 날' },
+    { name: '쌍날 도끼',   cost: 1200,  desc: '공격 4.0 · 쌍날' },
+    { name: '황금 도끼',   cost: 4500,  desc: '공격 7.0 · 황금날' },
+    { name: '전기톱',      cost: 14120, desc: '초당 16.0 · 자동 벌목' },
   ] },
   carry: { title: '운반', sub: '최대 개수 · 한 번에 나르는 양', total: 15000, items: [
     { name: '맨손',        cost: 0,     desc: '최대 3개' },
@@ -1456,6 +1474,59 @@ function updateChips(dt) {
   if (any) chipMesh.instanceMatrix.needsUpdate = true;
 }
 
+/* v7: 휘어지는 나뭇조각(말린 부스러기) 풀 */
+const MAXSHAVE = 56;
+const shavings = [];
+let shaveMesh = null;
+(function initShavings() {
+  const g = new T.TorusGeometry(0.072, 0.017, 4, 8, Math.PI * 1.35);
+  const m = new T.MeshStandardMaterial({ flatShading: true, roughness: 0.82, metalness: 0.0, color: new T.Color(0xffffff) });
+  shaveMesh = new T.InstancedMesh(g, m, MAXSHAVE);
+  shaveMesh.frustumCulled = false;
+  const pal = [0xf7dfa8, 0xffecc2, 0xe4be79, 0xf5d494];
+  const zero = new T.Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < MAXSHAVE; i++) {
+    shavings.push({ life: 0, maxLife: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, s: 1 });
+    shaveMesh.setMatrixAt(i, zero);
+    shaveMesh.setColorAt(i, new T.Color(pal[i % pal.length]).convertSRGBToLinear());
+  }
+  shaveMesh.instanceColor.needsUpdate = true;
+  scene.add(shaveMesh);
+})();
+let shaveCursor = 0;
+function spawnShavings(x, y, z, count, dirx, dirz, power) {
+  const pw = power === undefined ? 1 : power;
+  for (let n = 0; n < count; n++) {
+    const i = shaveCursor; shaveCursor = (shaveCursor + 1) % MAXSHAVE;
+    const c = shavings[i];
+    c.life = 0.8 + Math.random() * 0.65; c.maxLife = c.life;
+    c.x = x + (Math.random() - 0.5) * 0.22; c.y = y + (Math.random() - 0.5) * 0.2; c.z = z + (Math.random() - 0.5) * 0.22;
+    c.vx = (dirx || 0) * (1.1 + Math.random() * 2.2) + (Math.random() - 0.5) * 2.6;
+    c.vy = 1.7 + Math.random() * 2.6 * pw;
+    c.vz = (dirz || 0) * (1.1 + Math.random() * 2.2) + (Math.random() - 0.5) * 2.6;
+    c.rx = Math.random() * TAU; c.ry = Math.random() * TAU; c.rz = Math.random() * TAU;
+    c.wx = (Math.random() - 0.5) * 15; c.wy = (Math.random() - 0.5) * 13; c.wz = (Math.random() - 0.5) * 15;
+    c.s = 0.8 + Math.random() * 0.9;
+  }
+}
+function updateShavings(dt) {
+  let any = false;
+  for (let i = 0; i < MAXSHAVE; i++) {
+    const c = shavings[i]; if (c.life <= 0) continue;
+    any = true;
+    c.life -= dt;
+    if (c.life <= 0) { _cm.makeScale(0, 0, 0); shaveMesh.setMatrixAt(i, _cm); continue; }
+    c.vy -= 10.5 * dt;
+    c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+    c.rx += c.wx * dt; c.ry += c.wy * dt; c.rz += c.wz * dt;
+    const sc = c.s * Math.min(1, c.life * 3.0);
+    _ce.set(c.rx, c.ry, c.rz); _cq.setFromEuler(_ce);
+    _cm.compose(_cv.set(c.x, c.y, c.z), _cq, _cs.set(sc, sc, sc));
+    shaveMesh.setMatrixAt(i, _cm);
+  }
+  if (any) shaveMesh.instanceMatrix.needsUpdate = true;
+}
+
 const _tmpColor = new T.Color();
 class PointPool {
   constructor(max, size, opts) {
@@ -1506,6 +1577,7 @@ class PointPool {
 }
 const fwPool = new PointPool(520, 0.62, { blending: T.AdditiveBlending });
 const splashPool = new PointPool(260, 0.26, { blending: T.NormalBlending, opacity: 0.92 });
+const dustPool = new PointPool(260, 0.085, { blending: T.NormalBlending, opacity: 0.9 });
 
 function fireworksBurst(x, y, z, palette) {
   const n = 60;
@@ -2518,8 +2590,24 @@ function updateCarryStack(dt, t) {
   }
 }
 
-/* 스윙 상태 (05 로직과 공유) */
-const swing = { active: false, t: 0, dur: 0.42, hitDone: false, kick: 0 };
+/* 스윙 상태 (05 로직과 공유) · v7: 좌우 교대(대각 내려치기 ↔ 낮은 수평 베기) */
+const swing = { active: false, t: 0, dur: 0.42, hitDone: false, kick: 0, side: 0, seq: 0 };
+const SWING_W = [
+  { rx: 0.22, ry: 0.13, rz: -0.10, px: 0.03, py: 0.075, pz: 0.03 },   /* 0: 오른쪽 위로 크게 들어올림 */
+  { rx: 0.07, ry: -0.26, rz: -0.20, px: 0.19, py: -0.05, pz: 0.08 },  /* 1: 오른쪽 뒤 낮게 당김 */
+];
+const SWING_K = [
+  { rx: -0.88, ry: 0.05, rz: 0.36, px: -0.20, py: -0.24, pz: -0.23 }, /* 0: 대각선 아래·앞 중앙으로 내리찍기 */
+  { rx: -0.30, ry: 0.54, rz: 0.28, px: -0.32, py: -0.09, pz: -0.27 }, /* 1: 낮게 수평으로 왼쪽 스윕 */
+];
+function swingRollAmt() {
+  if (!swing.active || state.tool === 4) return 0;
+  const s = swing.t, sgn = swing.side ? -1 : 1;
+  if (s < 0.24) return 0.022 * sgn * easeOut(s / 0.24);
+  if (s < 0.52) { const k = (s - 0.24) / 0.28; return lerp(0.022, -0.050, k * k) * sgn; }
+  if (s < 0.60) return -0.048 * sgn;
+  return lerp(-0.048, 0, easeInOut((s - 0.60) / 0.40)) * sgn;
+}
 
 function updateViewmodel(dt, t) {
   /* 휴식 자세: 자루는 오른쪽 아래에, 날은 앞-왼쪽 크로스헤어를 향해 */
@@ -2533,25 +2621,26 @@ function updateViewmodel(dt, t) {
   py += Math.sin(t * 2.1) * 0.004;
   if (swing.active && state.tool !== 4) {
     const s = swing.t;
-    if (s < 0.26) {
-      /* 준비 동작: 살짝 위로 & 오른쪽 바깥으로 (화면 앞쪽 유지, 얼굴 쪽으로 오지 않음) */
-      const k = easeOut(s / 0.26);
-      rx += 0.16 * k; ry += 0.07 * k; rz += -0.05 * k;
-      px += 0.02 * k; py += 0.055 * k; pz += 0.02 * k;
+    const W = SWING_W[swing.side ? 1 : 0], K = SWING_K[swing.side ? 1 : 0];
+    if (s < 0.24) {
+      /* 무게감 있는 준비: 살짝 천천히 들다가 빠르게 멈춤 */
+      const k = easeOut(s / 0.24);
+      rx += W.rx * k; ry += W.ry * k; rz += W.rz * k;
+      px += W.px * k; py += W.py * k; pz += W.pz * k;
     } else if (s < 0.52) {
-      /* 내리찍기: 앞(-z)으로 빠르게, 왼쪽 아래(-x,-y) 대각선으로 */
-      const k = (s - 0.26) / 0.26;
-      const e = easeInOut(k);
-      rx += lerp(0.16, -0.78, e); ry += lerp(0.07, -0.02, e); rz += lerp(-0.05, 0.22, e);
-      px += lerp(0.02, -0.24, e); py += lerp(0.055, -0.20, e); pz += lerp(0.02, -0.20, e);
+      /* 내리찍기: 점점 가속(제곱) */
+      const k = (s - 0.24) / 0.28;
+      const e = k * k;
+      rx += lerp(W.rx, K.rx, e); ry += lerp(W.ry, K.ry, e); rz += lerp(W.rz, K.rz, e);
+      px += lerp(W.px, K.px, e); py += lerp(W.py, K.py, e); pz += lerp(W.pz, K.pz, e);
     } else if (s < 0.60) {
-      /* 히트 스톱 */
-      rx += -0.78; ry += -0.02; rz += 0.22; px += -0.24; py += -0.20; pz += -0.20;
+      /* 히트 스톱: 팽팽하게 멈춘 자세 */
+      rx += K.rx; ry += K.ry; rz += K.rz; px += K.px; py += K.py; pz += K.pz;
     } else {
       /* 되돌아오기 */
       const k = easeInOut((s - 0.60) / 0.40);
-      rx += lerp(-0.78, 0, k); ry += lerp(-0.02, 0, k); rz += lerp(0.22, 0, k);
-      px += lerp(-0.24, 0, k); py += lerp(-0.20, 0, k); pz += lerp(-0.20, 0, k);
+      rx += lerp(K.rx, 0, k); ry += lerp(K.ry, 0, k); rz += lerp(K.rz, 0, k);
+      px += lerp(K.px, 0, k); py += lerp(K.py, 0, k); pz += lerp(K.pz, 0, k);
     }
   }
   if (state.tool === 4) {
@@ -2841,7 +2930,7 @@ function showEnding() {
   releaseHeldInput();
   if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
   const rows = [
-    ['벤 나무', countFelled(state.felled) + ' / 201그루'],
+    ['벤 나무', countFelled(state.felled) + ' / ' + allTrees.length + '그루'],
     ['쓴 통나무', fmtNum(STAGES.reduce((a, s) => a + s.need, 0)) + '개'],
     ['완성한 건물', '10 / 10'],
     ['최종 장비', TOOL_NAMES[state.tool]],
@@ -2869,6 +2958,40 @@ function clearPickups() {
 }
 const treeNotches = new Map();
 let notchGeo = null, notchMat = null;
+/* v7: 실제로 파인 V자 패임 — 어두운 속 + 밝은 노란 생목 절단면(위 경사면·옆면·아래 톱밥선) */
+function buildNotchGeometry() {
+  const pos = [], col = [];
+  const c = (hex) => new T.Color(hex).convertSRGBToLinear();
+  const C_TOP_A = c(0xd99f3a), C_TOP_B = c(0xffd85a);
+  const C_DARK = c(0x100702), C_DARK2 = c(0x2a1608);
+  const C_SIDE = c(0xffd060), C_SIDE2 = c(0xe6ac3e);
+  const C_KERF = c(0xffd45a), C_RIM = c(0x35200f);
+  function tri(a, b, d, ca, cb, cd) {
+    pos.push(a[0], a[1], a[2], b[0], b[1], b[2], d[0], d[1], d[2]);
+    col.push(ca.r, ca.g, ca.b, cb.r, cb.g, cb.b, cd.r, cd.g, cd.b);
+  }
+  function quad(a, b, d, e, ca, cb, cd, ce) { tri(a, b, d, ca, cb, cd); tri(a, d, e, ca, cd, ce); }
+  /* 0) 껍질 그림자 테두리 (패임 뒤 실루엣) */
+  quad([-1.16, 1.08, 0.004], [1.16, 1.08, 0.004], [1.0, 0.02, 0.004], [-1.0, 0.02, 0.004], C_RIM, C_RIM, C_RIM, C_RIM);
+  tri([-1.0, 0.02, 0.004], [1.0, 0.02, 0.004], [0, -1.16, 0.004], C_RIM, C_RIM, C_RIM);
+  /* 1) 위 경사 생목 절단면 */
+  const A = [-1.02, 1.0, 0.0], B = [1.02, 1.0, 0.0], C = [0.86, 0.12, 1.0], D = [-0.86, 0.12, 1.0];
+  quad(D, C, B, A, C_TOP_B, C_TOP_B, C_TOP_A, C_TOP_A);
+  /* 2) 깊은 V자 속 (어둡게) */
+  const E = [0.0, -0.98, 0.62];
+  tri(D, C, E, C_DARK2, C_DARK2, C_DARK);
+  /* 3) 좌우 옆 절단면 */
+  quad(D, E, [-0.42, -0.98, 0.06], [-1.12, 0.22, 0.03], C_TOP_B, C_SIDE, C_SIDE, C_SIDE);
+  quad(C, [1.12, 0.22, 0.03], [0.42, -0.98, 0.06], E, C_TOP_B, C_SIDE2, C_SIDE2, C_SIDE2);
+  /* 4) 아래 평평한 톱밥선(커프) 선반 — 톱날이 들어간 바닥 */
+  tri(E, [-0.62, -1.18, 0.42], [0.62, -1.18, 0.42], C_KERF, C_KERF, C_KERF);
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
 
 function refreshWorldFromState() {
   for (const t of allTrees) {
@@ -2896,7 +3019,8 @@ function refreshWorldFromState() {
   p.moveLen = 0; p.walkPhase = 0;
   setViewTool(state.tool);
   targetTree = null;
-  swing.active = false; swing.t = 0; swing.hitDone = false;
+  swing.active = false; swing.t = 0; swing.hitDone = false; swing.seq = 0; swing.side = 0;
+  hitStop = 0;
   state.sawActive = false; Sfx.stopSaw();
 }
 function applyLoad(d) {
@@ -2988,11 +3112,22 @@ function toStage(cx, cy) {
 }
 
 function setTouchMode(on) {
-  if (touchUI === !!on) return;
-  touchUI = !!on;
+  on = !!on;
+  if (touchUI === on) return;
+  touchUI = on;
   state.touch = touchUI;
   stageEl.classList.toggle('touch', touchUI);
+  mouseLookLast = null;
+  if (!touchUI) {
+    /* v7: 키보드/마우스로 전환하면 터치 조작 상태를 완전히 내려놓는다 */
+    joyId = null; joyVec.x = 0; joyVec.y = 0;
+    if (ui.joyKnob) ui.joyKnob.style.transform = 'translate(-50%,-50%)';
+    lookPointers.clear();
+  }
   if (typeof updateOrientBtns === 'function') updateOrientBtns();
+  if (typeof updateHud === 'function') updateHud();
+  if (typeof updateActionPrompt === 'function') updateActionPrompt();
+  if (typeof updateHint === 'function') updateHint();
 }
 const btnFullEl = document.getElementById('btnFull');
 function syncFullBtn() {
@@ -3026,7 +3161,9 @@ if (btnFullEl) {
   document.addEventListener('fullscreenchange', syncFullBtn);
   document.addEventListener('webkitfullscreenchange', syncFullBtn);
 }
-window.addEventListener('touchstart', () => setTouchMode(true), { passive: true });
+let lastTouchTime = -1e9;
+window.addEventListener('touchstart', () => { lastTouchTime = performance.now(); setTouchMode(true); }, { passive: true });
+window.addEventListener('touchmove', () => { lastTouchTime = performance.now(); }, { passive: true });
 window.addEventListener('keydown', (e) => {
   setTouchMode(false);
   const c = e.code;
@@ -3041,6 +3178,10 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat && state.mode === 'play' && !state.shopOpen) doContextAction();
   } else if (c === 'KeyB') {
     if (!e.repeat && state.mode === 'play') { if (state.shopOpen) closeShop(); else openShop(); }
+  } else if (c === 'KeyM') {
+    if (!e.repeat) toggleSound();
+  } else if (c === 'KeyF') {
+    if (!e.repeat && btnFullEl) btnFullEl.click();
   } else if (c === 'Escape') {
     if (state.shopOpen) closeShop();
   }
@@ -3055,59 +3196,94 @@ window.addEventListener('keyup', (e) => {
 });
 window.addEventListener('blur', () => { releaseHeldInput(); });
 
+let lastCanvasDownAt = -1e9;
+function canvasMouseChop(e) {
+  /* v7: 왼쪽 클릭은 터치 드래그에 절대 먹히지 않고 바로 베기/줍기 */
+  Sfx.ensure();
+  mouseDown = true; mouseMoved = 0;
+  const pt = toStage(e.clientX, e.clientY);
+  lastMouseStage = pt; mouseLookLast = { x: e.clientX, y: e.clientY };
+  const tt = targetTree || findTargetTree();
+  const capLeft = cap() - state.carried - pendingCarry();
+  if (!tt && capLeft > 0 && pickupCandidates().length) {
+    chopHeld = false;
+    pickUpNearby();
+  } else {
+    chopHeld = true; startChop();
+  }
+  if (document.pointerLockElement !== canvasEl) {
+    try {
+      const pr = canvasEl.requestPointerLock && canvasEl.requestPointerLock();
+      if (pr && pr.catch) pr.catch(() => {});
+    } catch (err) {}
+  }
+}
 canvasEl.addEventListener('contextmenu', (e) => e.preventDefault());
 canvasEl.addEventListener('pointerdown', (e) => {
   if (state.mode !== 'play' || state.shopOpen) return;
-  if (e.pointerType === 'mouse') setTouchMode(false);
-  Sfx.ensure();
-  const pt = toStage(e.clientX, e.clientY);
-  if (e.pointerType === 'mouse' && !touchUI) {
-    mouseDown = true; mouseMoved = 0; lastMouseStage = pt; mouseLookLast = pt;
-    /* v5: 나무가 조준돼 있지 않고 근처에 통나무가 있으면 클릭으로 줍기 */
-    const tt = targetTree || findTargetTree();
-    const capLeft = cap() - state.carried - pendingCarry();
-    if (!tt && capLeft > 0 && pickupCandidates().length) {
-      chopHeld = false;
-      pickUpNearby();
-    } else {
-      chopHeld = true; startChop();
-    }
-    if (document.pointerLockElement !== canvasEl) {
-      try {
-        const pr = canvasEl.requestPointerLock && canvasEl.requestPointerLock();
-        if (pr && pr.catch) pr.catch(() => {});
-      } catch (err) {}
-    }
+  if (e.pointerType === 'mouse') {
+    lastCanvasDownAt = performance.now();
+    setTouchMode(false);
+    if (e.button !== undefined && e.button !== 0) return;
+    canvasMouseChop(e);
     e.preventDefault();
   } else {
+    const pt = toStage(e.clientX, e.clientY);
     lookPointers.set(e.pointerId, { x: pt.x, y: pt.y });
     try { canvasEl.setPointerCapture(e.pointerId); } catch (err) {}
     e.preventDefault();
   }
 });
-window.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'mouse') setTouchMode(false);
+/* v7: iPad Safari가 pointerdown 없이 mousedown만 보내는 경우 폴백 */
+canvasEl.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  if (performance.now() - lastTouchTime < 650) return;
+  if (state.mode !== 'play' || state.shopOpen) return;
+  if (performance.now() - lastCanvasDownAt < 150) return;
+  lastCanvasDownAt = performance.now();
+  setTouchMode(false);
+  canvasMouseChop(e);
+  e.preventDefault();
+});
+let lastPtrDedupe = { x: -99999, y: -99999, t: -1e9 };
+function applyMouseLook(dx, dy, sx, sy) {
+  state.player.yaw -= dx * sx;
+  state.player.pitch = clamp(state.player.pitch - dy * sy, -1.25, 1.18);
+}
+/* v7: pointermove와 mousemove를 모두 받되 같은 물리 이동은 한 번만 회전 */
+function processMouseEvent(e, src) {
+  const now = performance.now();
+  if (now - lastTouchTime < 650) return;   /* 터치 뒤 합성 마우스 이벤트는 무시 */
+  const locked = document.pointerLockElement === canvasEl;
+  if (locked) {
+    if (src !== 'mouse') return;           /* 락 중에는 mousemove movementX/Y만 사용 */
+    setTouchMode(false);
+    if (state.mode !== 'play' || state.shopOpen) { mouseLookLast = null; return; }
+    const mx = e.movementX || 0, my = e.movementY || 0;
+    if (mx || my) applyMouseLook(mx, my, 0.0022, 0.0021);
+    return;
+  }
+  if (src === 'mouse') {
+    if (now - lastPtrDedupe.t < 90 && Math.abs(e.clientX - lastPtrDedupe.x) < 0.8 && Math.abs(e.clientY - lastPtrDedupe.y) < 0.8) return;
+  } else {
+    lastPtrDedupe.x = e.clientX; lastPtrDedupe.y = e.clientY; lastPtrDedupe.t = now;
+  }
+  setTouchMode(false);   /* 진짜 마우스 이벤트를 보는 즉시 터치 UI를 내리고 카메라를 돌린다 */
   if (state.mode !== 'play' || state.shopOpen) { mouseLookLast = null; return; }
-  if (document.pointerLockElement === canvasEl) {
-    state.player.yaw -= (e.movementX || 0) * 0.0022;
-    state.player.pitch = clamp(state.player.pitch - (e.movementY || 0) * 0.0021, -1.25, 1.18);
-    return;
+  const cx = e.clientX, cy = e.clientY;
+  if (!mouseLookLast) { mouseLookLast = { x: cx, y: cy }; return; }
+  const dx = cx - mouseLookLast.x, dy = cy - mouseLookLast.y;
+  mouseLookLast.x = cx; mouseLookLast.y = cy;
+  if (dx === 0 && dy === 0) return;
+  if (mouseDown) {
+    mouseMoved += Math.abs(dx) + Math.abs(dy);
+    if (mouseMoved > 8) chopHeld = false;
   }
-  if (e.pointerType === 'mouse' && !touchUI) {
-    /* v5: 포인터 락 없이도 마우스를 움직이면 바로 시점 회전 (드래그 필요 없음) */
-    if (e.target !== canvasEl) { mouseLookLast = null; return; }
-    const pt = toStage(e.clientX, e.clientY);
-    if (!mouseLookLast) { mouseLookLast = pt; lastMouseStage = pt; return; }
-    const dx = pt.x - mouseLookLast.x, dy = pt.y - mouseLookLast.y;
-    mouseLookLast = pt; lastMouseStage = pt;
-    if (mouseDown) {
-      mouseMoved += Math.abs(dx) + Math.abs(dy);
-      if (mouseMoved > 8) chopHeld = false;
-    }
-    state.player.yaw -= dx * 0.0032;
-    state.player.pitch = clamp(state.player.pitch - dy * 0.0028, -1.25, 1.18);
-    return;
-  }
+  applyMouseLook(dx, dy, 0.0032, 0.0028);
+}
+window.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') { processMouseEvent(e, 'pointer'); return; }
+  if (e.pointerType && e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
   const lp = lookPointers.get(e.pointerId);
   if (lp) {
     const pt = toStage(e.clientX, e.clientY);
@@ -3117,17 +3293,25 @@ window.addEventListener('pointermove', (e) => {
     state.player.pitch = clamp(state.player.pitch - dy * 0.0044, -1.25, 1.18);
   }
 });
+window.addEventListener('mousemove', (e) => { processMouseEvent(e, 'mouse'); }, { passive: true });
 function endPointer(e) {
   if (e.pointerType === 'mouse' && !touchUI) { mouseDown = false; chopHeld = false; mouseLookLast = null; }
   lookPointers.delete(e.pointerId);
 }
 window.addEventListener('pointerup', endPointer);
 window.addEventListener('pointercancel', endPointer);
+window.addEventListener('mouseup', (e) => {
+  if (performance.now() - lastTouchTime < 650) return;
+  if (!touchUI) { mouseDown = false; chopHeld = false; }
+  mouseLookLast = null;
+});
 document.addEventListener('pointerlockchange', () => {
   mouseLookLast = null;
   if (document.pointerLockElement !== canvasEl) { mouseDown = false; chopHeld = false; }
 });
 canvasEl.addEventListener('pointerleave', () => { mouseLookLast = null; });
+document.addEventListener('mouseleave', () => { mouseLookLast = null; });
+window.addEventListener('mouseout', (e) => { if (!e.relatedTarget) mouseLookLast = null; });
 
 /* 터치 버튼 (꾹 누르기) */
 function bindHold(el, downFn, upFn) {
@@ -3210,9 +3394,9 @@ function updatePlayer(dt, t) {
   swing.kick = Math.max(0, swing.kick - dt * 7);
   const bob = Math.sin(p.walkPhase) * 0.035 * p.moveLen;
   camera.position.set(p.x, p.gy + 1.7 + bob, p.z);
-  camera.rotation.x = p.pitch - 0.036 * swing.kick;
-  camera.rotation.y = p.yaw;
-  camera.rotation.z = Math.sin(p.walkPhase * 0.5) * 0.004 * p.moveLen;
+  camera.rotation.x = p.pitch - 0.040 * swing.kick;
+  camera.rotation.y = p.yaw + 0.009 * swing.kick * (swing.side ? -1 : 1);
+  camera.rotation.z = Math.sin(p.walkPhase * 0.5) * 0.004 * p.moveLen + swingRollAmt();
 }
 function idleCamera() {
   const p = state.player;
@@ -3244,23 +3428,30 @@ function startChop() {
   if (state.mode !== 'play' || state.shopOpen) return;
   Sfx.ensure();
   if (state.tool === 4) return;
-  if (swing.active) return;
+  if (swing.active || hitStop > 0) return;
   swing.active = true; swing.t = 0; swing.hitDone = false; swing.dur = swingDur();
+  swing.side = (swing.seq++ & 1);
   swing.target = targetTree;
 }
 function doHit() {
   swing.kick = 1;
   const t = swing.target;
-  if (!t || t.state !== 'up') return;
+  if (!t || t.state !== 'up') return false;
   const d = Math.hypot(t.x - state.player.x, t.z - state.player.z);
-  if (d > 4.6 + t.scale * 0.4) return;
+  if (d > 4.6 + t.scale * 0.4) return false;
   applyTreeDamage(t, TOOL_DMG[state.tool] * strMult());
+  return true;
 }
 function getNotch(t) {
   let m = treeNotches.get(t.id);
   if (!m) {
-    if (!notchGeo) { notchGeo = new T.BoxGeometry(1, 1, 1); notchMat = M(0x3a2413, { roughness: 0.95 }); }
+    if (!notchGeo) {
+      notchGeo = buildNotchGeometry();
+      notchMat = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72, metalness: 0.0, side: T.DoubleSide,
+        emissive: new T.Color(0x5d3604).convertSRGBToLinear(), emissiveIntensity: 0.42 });
+    }
     m = new T.Mesh(notchGeo, notchMat);
+    m.frustumCulled = false;
     scene.add(m);
     treeNotches.set(t.id, m);
   }
@@ -3273,17 +3464,32 @@ function applyTreeDamage(t, dmg) {
   t.shake = 1; t.shakeT = 0;
   const dx = t.x - p.x, dz = t.z - p.z;
   const d = Math.hypot(dx, dz) || 1;
-  const ux = dx / d, uz = dz / d;
+  const ux = dx / d, uz = dz / d;      /* 플레이어 → 나무 (쓰러지는 방향) */
+  const nx = -ux, nz = -uz;            /* 나무 → 플레이어 (패임이 보이는 쪽) */
   t.fallDir = [ux, uz];
-  const hy = 1.1 * t.scale + Math.random() * 0.5;
-  spawnChips(t.x - ux * 0.48 * t.scale, t.y + hy, t.z - uz * 0.48 * t.scale, 8, -ux, -uz, 1.15);
   const frac = 1 - clamp(t.hp / t.hpMax, 0, 1);
+  const cfg = NOTCH_CFG[t.type] || NOTCH_CFG[0];
+  const sc = t.scale;
+  const ny = t.y + (cfg.y + (Math.random() - 0.5) * 0.05) * sc;
+  const soil = cfg.r * sc * 0.98;
+  const surfX = t.x + nx * soil, surfZ = t.z + nz * soil;
   const m = getNotch(t);
   m.visible = true;
-  m.position.set(t.x - ux * 0.34 * t.scale, t.y + 1.12 * t.scale, t.z - uz * 0.34 * t.scale);
-  m.rotation.y = Math.atan2(ux, uz);
-  m.scale.set(0.14 + 0.3 * frac, 0.22 + 0.52 * frac, 0.16 + 0.34 * frac);
-  const pitch = 0.85 + 0.55 * (1 - clamp(t.hp / t.hpMax, 0, 1));
+  m.position.set(surfX, ny, surfZ);
+  m.rotation.set(0, Math.atan2(nx, nz), 0);
+  const grow = 0.44 + 0.62 * frac;     /* 맞을수록 V자 폭·높이 확대 */
+  const deep = 0.52 + 0.55 * frac;     /* 맞을수록 깊어짐 */
+  m.scale.set(cfg.w * sc * grow, cfg.h * sc * grow, cfg.d * sc * deep);
+  const hop = 1.0 + 0.2 * frac;
+  spawnChips(surfX, ny, surfZ, 12, nx, nz, 1.3 * hop);
+  spawnShavings(surfX, ny, surfZ, 4, nx, nz, 1.15 * hop);
+  for (let i = 0; i < 16; i++) {
+    const a = Math.random() * TAU, sp = 0.5 + Math.random() * 1.9;
+    dustPool.spawn(surfX, ny + (Math.random() - 0.5) * 0.18, surfZ,
+      nx * (1.0 + Math.random() * 1.6) + Math.cos(a) * sp * 0.55, 0.7 + Math.random() * 1.9, nz * (1.0 + Math.random() * 1.6) + Math.sin(a) * sp * 0.55,
+      (i & 1) ? 0xffe6b0 : 0xd9b271, 0.45 + Math.random() * 0.5, 3.4, 0.9);
+  }
+  const pitch = 0.85 + 0.55 * frac;
   if (state.tool === 4) Sfx.thwack(pitch, 0.42); else Sfx.thwack(pitch, 1);
   if (t.hp <= 0) fellTree(t);
 }
@@ -3291,7 +3497,11 @@ function fellTree(t) {
   t.state = 'falling'; t.fallT = 0; t.shake = 0;
   const m = treeNotches.get(t.id);
   if (m) { scene.remove(m); treeNotches.delete(t.id); }
-  spawnChips(t.x, t.y + 1.0, t.z, 12, t.fallDir[0], t.fallDir[1], 1.3);
+  const cfg = NOTCH_CFG[t.type] || NOTCH_CFG[0];
+  const nx = t.fallDir ? -t.fallDir[0] : 0, nz = t.fallDir ? -t.fallDir[1] : 1;
+  const fx = t.x + nx * cfg.r * t.scale, fz = t.z + nz * cfg.r * t.scale, fy = t.y + cfg.y * t.scale;
+  spawnChips(fx, fy, fz, 18, nx, nz, 1.5);
+  spawnShavings(fx, fy, fz, 8, nx, nz, 1.45);
   Sfx.crunch();
   if (targetTree === t) targetTree = null;
   swing.kick = 1;
@@ -3651,16 +3861,23 @@ function completeStage() {
 }
 
 /* ---------- 벌목/스윙 업데이트 ---------- */
+let hitStop = 0;   /* v7: 타격 순간 35~55ms 히트 스톱 */
 function updateChop(dt, t) {
   const canAct = state.mode === 'play' && !state.shopOpen;
   targetTree = canAct ? findTargetTree() : null;
-  if (swing.active) {
+  if (hitStop > 0) {
+    hitStop = Math.max(0, hitStop - dt);
+  } else if (swing.active) {
     swing.t += dt / swing.dur;
-    if (!swing.hitDone && swing.t >= 0.52) { swing.hitDone = true; doHit(); }
+    if (!swing.hitDone && swing.t >= 0.52) {
+      swing.hitDone = true;
+      if (doHit()) hitStop = 0.040 + Math.random() * 0.015;
+    }
     if (swing.t >= 1) {
       if (chopHeld && canAct && state.tool !== 4) {
         swing.target = targetTree;
         swing.t = 0; swing.hitDone = false; swing.dur = swingDur();
+        swing.side = (swing.seq++ & 1);
       } else { swing.active = false; swing.t = 0; }
     }
   } else if (chopHeld && canAct && state.tool !== 4) {
@@ -3671,7 +3888,7 @@ function updateChop(dt, t) {
     sawTick += dt;
     while (sawTick >= 0.095) {
       sawTick -= 0.095;
-      if (targetTree && targetTree.state === 'up') applyTreeDamage(targetTree, 1.0 * strMult());
+      if (targetTree && targetTree.state === 'up') applyTreeDamage(targetTree, SAW_DPS * 0.095 * strMult());
     }
   } else if (state.sawActive) {
     state.sawActive = false; Sfx.stopSaw();
@@ -3733,8 +3950,10 @@ function updateArrow(t) {
 }
 function updateParticles(dt) {
   updateChips(dt);
+  updateShavings(dt);
   fwPool.update(dt);
   splashPool.update(dt);
+  dustPool.update(dt);
   for (let i = pendingFW.length - 1; i >= 0; i--) {
     const f = pendingFW[i];
     f.t -= dt;
@@ -3906,9 +4125,9 @@ window.ISLAND_LUMBER = {
   data: {
     ISLANDS: ISLANDS.map((i) => ({ key: i.key, name: i.name, cx: i.cx, cz: i.cz, R: i.R })),
     TREE_TYPES: TREE_TYPES.map((t) => ({ key: t.key, name: t.name, logs: t.logs, hp: t.hp, island: t.island, count: t.count })),
-    STAGES: STAGES.map((s) => ({ name: s.name, need: s.need, reward: s.reward, x: s.x, y: s.y, z: s.z })),
+    STAGES: STAGES.map((s) => ({ name: s.name, need: s.need, reward: s.reward, x: s.x, y: s.y, z: s.z, island: s.island })),
     SHOP: { tool: SHOP.tool, carry: SHOP.carry, str: SHOP.str, spd: SHOP.spd },
-    TOOL_NAMES, CARRY_NAMES, CARRY_CAP, MAGNET_R, TOOL_DMG, SAW_DPS,
+    TOOL_NAMES, CARRY_NAMES, CARRY_CAP, MAGNET_R, TOOL_DMG, SAW_DPS, NOTCH_CFG,
     BRIDGES: BRIDGES.map((b) => ({ id: b.id, x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, needs: b.needs })),
     SAVE_KEY,
   },
@@ -3922,7 +4141,7 @@ window.ISLAND_LUMBER = {
       felledCount: countFelled(state.felled), felled: state.felled.slice(),
       player: { x: state.player.x, z: state.player.z, gy: state.player.gy, yaw: state.player.yaw, pitch: state.player.pitch },
       shopOpen: state.shopOpen, rotated: state.rotated, touch: state.touch, muted: state.muted,
-      finished: state.finished, pickups: pickups.length, swingActive: swing.active, swingT: swing.t, targetTree: targetTree ? targetTree.id : null,
+      finished: state.finished, pickups: pickups.length, swingActive: swing.active, swingT: swing.t, swingSide: swing.side, swingSeq: swing.seq, hitStop: hitStop, targetTree: targetTree ? targetTree.id : null,
       pendingCarry: pendingCarry(), pendingPlace: pendingPlace(),
       viewport: { vw, vh },
     };
@@ -3964,9 +4183,10 @@ window.ISLAND_LUMBER = {
   },
   ghostCount() { return ghosts.filter(Boolean).length; },
   /* 3프레임 스윙 검증용: 스윙을 원하는 단계에 멈춰 세우기 */
-  setSwingPose(t) {
+  setSwingPose(t, side) {
     setViewTool(state.tool);
     swing.active = true; swing.t = t; swing.dur = 1e6; swing.hitDone = true;
+    if (side !== undefined) swing.side = side ? 1 : 0;
     return swing.t;
   },
   endSwingPose() { swing.active = false; swing.t = 0; swing.dur = swingDur(); return true; },
@@ -3990,7 +4210,12 @@ window.ISLAND_LUMBER = {
     return true;
   },
   trees() {
-    return allTrees.map((t) => ({ id: t.id, type: t.type, key: TREE_TYPES[t.type].key, x: t.x, y: t.y, z: t.z, logs: t.logs, scale: t.scale, state: t.state, hp: t.hp }));
+    return allTrees.map((t) => ({ id: t.id, type: t.type, key: TREE_TYPES[t.type].key, x: t.x, y: t.y, z: t.z, logs: t.logs, scale: t.scale, state: t.state, hp: t.hp, fallT: t.fallT, fallDir: (t.state === 'falling' || t.state === 'lying') ? t.fallDir.slice() : null }));
+  },
+  notches() {
+    const out = [];
+    for (const [id, m] of treeNotches) out.push({ id, visible: m.visible, x: m.position.x, y: m.position.y, z: m.position.z, rotY: m.rotation.y, sx: m.scale.x, sy: m.scale.y, sz: m.scale.z });
+    return out;
   },
   pads() { return STAGES.map((s) => ({ name: s.name, x: s.x, y: s.y, z: s.z, need: s.need, reward: s.reward })); },
   landmarksState() { return landmarks.map((lm, i) => ({ i, visible: lm.group.visible, building: lm.building, buildT: lm.buildT, scaleY: lm.group.scale.y })); },
@@ -4022,6 +4247,13 @@ function boot() {
   touchUI = detectTouch();
   state.touch = touchUI;
   stageEl.classList.toggle('touch', touchUI);
+  /* v7: 타이틀 문구의 나무·통나무 수는 실제 데이터에서 계산해 항상 일치시킨다 */
+  (function fillTitleSub() {
+    const el = document.getElementById('titleSub');
+    if (!el) return;
+    const tt = apiTotals();
+    el.textContent = '세 개의 섬, ' + tt.treeCount + '그루의 나무, ' + fmtNum(tt.logsTotal) + '통나무, ' + fmtNum(tt.rewardsTotal) + '원의 꿈';
+  })();
   resize();
   refreshTitle();
   updateSoundBtn();
