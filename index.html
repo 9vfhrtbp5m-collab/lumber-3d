@@ -35,8 +35,8 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 #hud{ position:absolute; inset:0; pointer-events:none; z-index:20; display:none; }
 #stage.playing #hud{ display:block; }
 #hudTL{ position:absolute; top:max(10px, env(safe-area-inset-top)); left:max(10px, env(safe-area-inset-left));
-  padding:8px 13px 8px; min-width:132px; background:var(--panel); border:1px solid var(--line); border-radius:14px;
-  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:0 6px 18px rgba(40,25,5,.25); }
+  padding:8px 13px 8px; min-width:132px; background:rgba(36, 29, 18, 0.72); border:1px solid var(--line); border-radius:14px;
+  box-shadow:0 4px 12px rgba(40,25,5,.2); }
 #hudTL .coin{ font-size:21px; font-weight:900; letter-spacing:-0.01em; color:#fff2c4; text-shadow:0 1px 0 rgba(0,0,0,.3);
   display:flex; align-items:center; gap:1px; font-variant-numeric:tabular-nums; line-height:1.1; }
 #hudTL .coin::before{ content:""; width:13px; height:13px; border-radius:50%; margin-right:6px; flex:none;
@@ -51,9 +51,9 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 #hudTC{ position:absolute; top:max(10px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
   display:flex; flex-direction:column; align-items:center; gap:5px; max-width:min(54vw, 540px); }
 #stage.narrow #hudTC{ top:calc(max(10px, env(safe-area-inset-top)) + 80px); max-width:calc(100vw - 20px); }
-#objPill{ background:var(--panel); border:1px solid var(--line); border-radius:99px; padding:7px 16px; font-size:13px; font-weight:800;
-  white-space:nowrap; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); display:flex; align-items:center; gap:5px;
-  box-shadow:0 4px 14px rgba(40,25,5,.22); max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+#objPill{ background:rgba(36, 29, 18, 0.72); border:1px solid var(--line); border-radius:99px; padding:7px 16px; font-size:13px; font-weight:800;
+  white-space:nowrap; display:flex; align-items:center; gap:5px;
+  box-shadow:0 4px 12px rgba(40,25,5,.2); max-width:100%; overflow:hidden; text-overflow:ellipsis; }
 #objPill .sep{ opacity:.5; }
 #objPill #objCount{ color:#ffe08a; font-variant-numeric:tabular-nums; }
 #objPill #objReward{ color:#b9f0c4; margin-left:4px; }
@@ -61,16 +61,16 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 #objFill{ height:100%; width:0%; border-radius:99px; background:linear-gradient(90deg,#ffdf7a,#ffb53c); transition:width .12s linear; box-shadow:0 0 10px rgba(255,205,90,.65); }
 
 #hudTR{ position:absolute; top:max(10px, env(safe-area-inset-top)); right:max(10px, env(safe-area-inset-right)); display:flex; gap:6px; pointer-events:auto; }
-.hbtn{ min-width:52px; height:40px; padding:0 12px; border-radius:12px; background:var(--panel); border:1px solid var(--line); color:var(--ink);
-  font-size:13px; font-weight:800; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:0 4px 14px rgba(40,25,5,.22); white-space:nowrap; }
+.hbtn{ min-width:52px; height:40px; padding:0 12px; border-radius:12px; background:rgba(36, 29, 18, 0.72); border:1px solid var(--line); color:var(--ink);
+  font-size:13px; font-weight:800; box-shadow:0 4px 10px rgba(40,25,5,.18); white-space:nowrap; }
 .hbtn:active{ transform:scale(.96); background:rgba(255,211,92,.25); }
 .hbtn.on{ background:rgba(255,211,92,.88); color:#2a1d06; border-color:#fff3c4; }
 /* v7: 키보드/마우스 모드 — 화면을 비운다 (터치 조작 숨김 + 상단 버튼은 얇은 유리 알약) */
 #stage:not(.touch) #touchUI{ display:none !important; }
 #stage:not(.touch) #hudTR{ gap:5px; }
 #stage:not(.touch) .hbtn{ min-width:0; height:30px; padding:0 10px; border-radius:9px; font-size:11px; font-weight:800; letter-spacing:.01em;
-  opacity:.62; background:rgba(30,24,14,.42); border-color:rgba(255,244,220,.18); box-shadow:none;
-  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); transition:opacity .15s, background .15s; }
+  opacity:.62; background:rgba(30,24,14,.58); border-color:rgba(255,244,220,.18); box-shadow:none;
+  transition:opacity .15s, background .15s; }
 #stage:not(.touch) .hbtn:hover{ opacity:1; background:rgba(36,29,18,.62); }
 #stage:not(.touch) .hbtn.on{ opacity:.9; }
 #btnRotTitle{ position:absolute; top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); }
@@ -249,7 +249,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 
   <div id="title">
     <div id="titleCard">
-      <div id="titleKicker">로우폴리 3D 벌목 · 섬 건설 · v8</div>
+      <div id="titleKicker">로우폴리 3D 벌목 · 섬 건설 · v9</div>
       <h1 id="gameTitle">나무섬 3D</h1>
       <p id="titleSub">세 개의 섬, 205그루의 나무, 2,353통나무, 60,000원의 꿈</p>
       <div id="titleBtns">
@@ -3468,35 +3468,49 @@ if (btnFullEl) {
 let lastTouchTime = -1e9;
 window.addEventListener('touchstart', () => { lastTouchTime = performance.now(); setTouchMode(true); }, { passive: true });
 window.addEventListener('touchmove', () => { lastTouchTime = performance.now(); }, { passive: true });
+function normKey(e) {
+  const c = e.code || '';
+  const k = (e.key || '').toLowerCase();
+  if (c === 'KeyW' || c === 'ArrowUp' || k === 'w' || k === 'ㅈ') return 'w';
+  if (c === 'KeyS' || c === 'ArrowDown' || k === 's' || k === 'ㄴ') return 's';
+  if (c === 'KeyA' || c === 'ArrowLeft' || k === 'a' || k === 'ㅁ') return 'a';
+  if (c === 'KeyD' || c === 'ArrowRight' || k === 'd' || k === 'ㅇ') return 'd';
+  if (c === 'KeyE' || k === 'e' || k === 'ㄷ') return 'e';
+  if (c === 'KeyB' || k === 'b' || k === 'ㅠ') return 'b';
+  if (c === 'KeyM' || k === 'm' || k === 'ㅡ') return 'm';
+  if (c === 'KeyF' || k === 'f' || k === 'ㄹ') return 'f';
+  return c;
+}
 window.addEventListener('keydown', (e) => {
   setTouchMode(false);
+  const nk = normKey(e);
   const c = e.code;
-  if (c === 'KeyW' || c === 'ArrowUp') keys.w = true;
-  else if (c === 'KeyS' || c === 'ArrowDown') keys.s = true;
-  else if (c === 'KeyA' || c === 'ArrowLeft') keys.a = true;
-  else if (c === 'KeyD' || c === 'ArrowRight') keys.d = true;
+  if (nk === 'w') keys.w = true;
+  else if (nk === 's') keys.s = true;
+  else if (nk === 'a') keys.a = true;
+  else if (nk === 'd') keys.d = true;
   else if (c === 'Space') {
     e.preventDefault();
     if (!e.repeat && state.mode === 'play' && !state.shopOpen) { Sfx.ensure(); chopHeld = true; startChop(); }
-  } else if (c === 'KeyE') {
+  } else if (nk === 'e') {
     if (!e.repeat && state.mode === 'play' && !state.shopOpen) doContextAction();
-  } else if (c === 'KeyB') {
+  } else if (nk === 'b') {
     if (!e.repeat && state.mode === 'play') { if (state.shopOpen) closeShop(); else openShop(); }
-  } else if (c === 'KeyM') {
+  } else if (nk === 'm') {
     if (!e.repeat) toggleSound();
-  } else if (c === 'KeyF') {
+  } else if (nk === 'f') {
     if (!e.repeat && btnFullEl) btnFullEl.click();
   } else if (c === 'Escape') {
     if (state.shopOpen) closeShop();
   }
 });
 window.addEventListener('keyup', (e) => {
-  const c = e.code;
-  if (c === 'KeyW' || c === 'ArrowUp') keys.w = false;
-  else if (c === 'KeyS' || c === 'ArrowDown') keys.s = false;
-  else if (c === 'KeyA' || c === 'ArrowLeft') keys.a = false;
-  else if (c === 'KeyD' || c === 'ArrowRight') keys.d = false;
-  else if (c === 'Space') chopHeld = false;
+  const nk = normKey(e);
+  if (nk === 'w') keys.w = false;
+  else if (nk === 's') keys.s = false;
+  else if (nk === 'a') keys.a = false;
+  else if (nk === 'd') keys.d = false;
+  else if (e.code === 'Space') chopHeld = false;
 });
 window.addEventListener('blur', () => { releaseHeldInput(); });
 
@@ -3551,7 +3565,7 @@ canvasEl.addEventListener('mousedown', (e) => {
 });
 let lastPtrDedupe = { x: -99999, y: -99999, t: -1e9 };
 /* v8: 마우스가 화면 좌우 끝 12%에 머무르면 그 방향으로 계속 회전 (PointerLock이 막혀도 360° 둘러보기) */
-const EDGE_FRAC = 0.12, EDGE_TURN_RATE = 2.6, MOUSE_DELTA_MAX = 90;
+const EDGE_FRAC = 0.08, EDGE_TURN_RATE = 1.9, MOUSE_DELTA_MAX = 42;
 const mouseEdge = { active: false, x: 0, y: 0, dir: 0, depth: 0 };
 function updateEdgeTurn(dt) {
   mouseEdge.dir = 0; mouseEdge.depth = 0;
@@ -4371,7 +4385,8 @@ function resize() {
   else stageEl.style.transform = '';
   stageEl.classList.toggle('narrow', vw < 640);
   stageEl.classList.toggle('short', vh < 480);
-  const dpr = Math.min(window.devicePixelRatio || 1, touchUI ? 1.75 : 2);
+  const isTouchDev = touchUI || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const dpr = Math.min(window.devicePixelRatio || 1, isTouchDev ? 1.0 : 1.25);
   renderer.setPixelRatio(dpr);
   renderer.setSize(vw, vh, false);
   canvasEl.style.width = vw + 'px';
