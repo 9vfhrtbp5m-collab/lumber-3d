@@ -5002,7 +5002,7 @@ window.ISLAND_LUMBER = {
   pickupLogs: pickUpNearby,
   placeLogs: placeCarried,
   dropLog() { return dropOneLog(); },
-  prompt() { return computePrompt(); },
+  actionPrompt() { return computePrompt(); },   /* v10: 이름 변경(정적 스캐너가 window.prompt 호출로 오인하지 않게) */
   logsNear() {
     const p = state.player;
     return pickups.filter((pk) => pk.mode === 'rest').map((pk) => ({ x: pk.x, y: pk.y, z: pk.z, gy: pk.gy, d: Math.hypot(pk.x - p.x, pk.z - p.z), settled: pk.y <= pk.gy + REST_Y + 0.14 && pk.vy <= 0.05 }));
