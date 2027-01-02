@@ -276,6 +276,32 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
   mix-blend-mode: soft-light; }
 #grade::after{ content:""; position:absolute; inset:0;
   background: radial-gradient(112% 112% at 50% 46%, rgba(0,0,0,0) 56%, rgba(10,20,30,0.34) 100%); }
+
+/* ---------- v13.2: 조이스틱 위치 설정 (설정 버튼 + 드래그 편집 오버레이) ---------- */
+#btnSettings{ padding:0 11px; }
+#joySettings{ position:absolute; inset:0; z-index:46; display:flex; align-items:flex-start; justify-content:center; pointer-events:none;
+  background:rgba(16,12,6,.52); }
+.joyset-card{ pointer-events:auto; margin-top:calc(max(10px, env(safe-area-inset-top)) + 4px); width:min(92vw, 460px); padding:10px 14px 11px; border-radius:16px;
+  background:rgba(36,28,16,.94); border:1px solid rgba(255,224,150,.38); box-shadow:0 14px 34px rgba(10,6,0,.45);
+  display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; }
+.joyset-title{ font-family:"Jua", "Pretendard", sans-serif; font-size:19px; color:#fff2cf; line-height:1.1; }
+.joyset-guide{ font-size:13px; font-weight:800; color:#ffe4a8; line-height:1.35; }
+.joyset-btns{ display:flex; gap:8px; justify-content:center; }
+.joyset-btns .close-btn{ height:42px; padding:0 18px; font-size:13.5px; border-radius:12px; }
+.joyset-btns .big-btn{ min-height:42px; padding:0 22px; font-size:14px; border-radius:12px; }
+/* 편집 중: 조이스틱만 오버레이 위에 올려 직접 끌 수 있게 하고, 다른 터치 버튼은 숨긴다 */
+#stage.joy-edit #touchUI{ display:block !important; z-index:47; }
+#stage.joy-edit #tRight{ display:none !important; }
+#stage.joy-edit #hud, #stage.joy-edit #hud *{ pointer-events:none !important; }
+#stage.joy-edit #joy{ box-shadow:0 0 0 4px rgba(255,211,92,.55), 0 0 0 10px rgba(255,211,92,.18); }
+#stage.joy-edit #crosshair{ display:none; }
+#stage.joy-edit.playing:not(.shop-open):not(.ending), #stage.joy-edit.playing:not(.shop-open):not(.ending) *{ cursor:default !important; }
+#stage.joy-edit #joy{ cursor:grab !important; }
+#stage.joy-edit #joySettings .close-btn, #stage.joy-edit #joySettings .big-btn{ cursor:pointer !important; }
+#stage.short .joyset-card{ margin-top:8px; padding:8px 12px 9px; gap:5px; }
+#stage.short .joyset-title{ font-size:16px; }
+#stage.short .joyset-guide{ font-size:12px; }
+#stage.short .joyset-btns .close-btn, #stage.short .joyset-btns .big-btn{ height:36px; min-height:36px; font-size:13px; }
 </style>
 </head>
 <body>
@@ -300,6 +326,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
       <div id="objBar"><div id="objFill"></div></div>
     </div>
     <div id="hudTR">
+      <button id="btnSettings" class="hbtn" type="button">설정</button>
       <button id="btnShop" class="hbtn" type="button">상점</button>
       <button id="btnSound" class="hbtn" type="button">소리</button>
       <button id="btnFull" class="hbtn" type="button">전체화면</button>
@@ -374,6 +401,17 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
       <div class="end-btns">
         <button id="btnEndNew" class="close-btn" type="button">새 게임</button>
         <button id="btnEndStay" class="big-btn primary" type="button">계속 둘러보기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="joySettings" class="hidden" role="dialog" aria-modal="true" aria-label="조이스틱 위치 설정">
+    <div class="joyset-card">
+      <div class="joyset-title">조이스틱 위치</div>
+      <div class="joyset-guide">조이스틱을 드래그해서 편한 위치로 옮기세요</div>
+      <div class="joyset-btns">
+        <button id="btnJoyDefault" class="close-btn" type="button">기본 위치</button>
+        <button id="btnJoySave" class="big-btn primary" type="button">저장</button>
       </div>
     </div>
   </div>
@@ -616,7 +654,7 @@ const PAD_R = 3.9;
 
 function freshPlayer() { return { x: 1.5, z: 9.5, yaw: 0, pitch: -0.05, gy: 0, walkPhase: 0, bobAmt: 0, moveLen: 0, speed: 0 }; }
 const state = {
-  mode: 'title', shopOpen: false, muted: false, rotated: false, finished: false, touch: false,
+  mode: 'title', shopOpen: false, joyEditOpen: false, muted: false, rotated: false, finished: false, touch: false,
   money: 0, carried: 0, tool: 0, carry: 0, str: 1, spd: 1,
   stage: 0, deposited: 0,
   felled: [0, 0, 0, 0, 0, 0, 0],
@@ -5498,7 +5536,8 @@ function placeCartForTier(tier, restore) {
     cx = state.cartX; cz = state.cartZ; cy = groundAt(cx, cz).y; yaw = state.cartYaw; parked = !!state.cartParked; pulling = !parked;
   } else {
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
-    const good = (x, z) => vehicleGroundOk(v, x, z, p.yaw);
+    const spawnYaw = p.yaw + (v.yawOff || 0);
+    const good = (x, z) => vehicleGroundOk(v, x, z, p.yaw) && !vehicleHitsBuilding(v, x, z, spawnYaw, 0.3);   /* v13.2: 완공 건물과 겹치지 않는 자리 */
     let dist = v.spawnDist || Math.max(2.1, (v.ios ? v.ios.handle.z * (v.scale || 1) : 1.0) + 1.15);
     let sx = p.x + fx * dist, sz = p.z + fz * dist, g = good(sx, sz);
     if (!g) {
@@ -5828,6 +5867,7 @@ const ui = {
   btnChop: $('btnChop'), btnDrop: $('btnDrop'), btnCartPull: $('btnCartPull'), joy: $('joy'), joyKnob: $('joyKnob'),
   actPill: $('actPill'), actKey: $('actKey'), actTxt: $('actTxt'),
   confirmNew: $('confirmNew'), btnConfirmCancel: $('btnConfirmCancel'), btnConfirmNew: $('btnConfirmNew'),
+  btnSettings: $('btnSettings'), joySettings: $('joySettings'), btnJoyDefault: $('btnJoyDefault'), btnJoySave: $('btnJoySave'),
 };
 
 /* ---------- 토스트 ---------- */
@@ -5868,7 +5908,7 @@ function updateHud() {
 }
 /* v12.1: 스마트 메인 버튼이 지금 무엇을 하는지 — 'action'(상황 동작: 넣기·꺼내기·놓기·줍기·탑승·내리기) / 'chop'(베기) / 'blocked'(수레 끄는 중) / 'none' */
 function smartMainAction() {
-  if (state.mode !== 'play' || state.shopOpen) return 'none';
+  if (state.mode !== 'play' || state.shopOpen || state.joyEditOpen) return 'none';
   if (state.driving) return 'action';
   if (computePrompt()) return 'action';
   if (state.cartPulling) return 'blocked';
@@ -5920,7 +5960,7 @@ function updateActionPrompt() {
 }
 function updateHint() {
   let msg = '';
-  if (state.mode === 'play' && !state.shopOpen && !state.driving && !state.cartPulling) {
+  if (state.mode === 'play' && !state.shopOpen && !state.joyEditOpen && !state.driving && !state.cartPulling) {
     const s = activeStage();
     const pr = computePrompt();
     if (pr) msg = '';
@@ -6467,6 +6507,168 @@ function blockedByTree(x, z) {
   return false;
 }
 
+/* ============================================================
+   v13.2: 건물 · 주차 차량 충돌 (원형 + 회전 OBB)
+   · 완공된 건축물과 세워 둔 수레·트럭을 통과하지 못하고 접선 방향으로 부드럽게 미끄러진다
+   · 다리(1 징검다리 · 5 출렁다리)와 롤러코스터(8)는 보행 필수라 충돌 대상에서 제외
+   ============================================================ */
+const PLAYER_R = 0.38;
+/* 건축물 로컬(원본 스케일) 충돌체 — 각 buildLandmark* 의 실제 치수에서 뽑았다 (LM_BASE 배율은 적용 시 곱함) */
+const LM_COLLIDERS = {
+  0: [ { t: 'c', x: 0, z: 0, r: 0.52 }, { t: 'o', x: 2.05, z: -0.45, hx: 1.32, hz: 1.06, rot: -0.25 } ],                          /* 이정표 기둥 + 쉼터 기둥/지붕 */
+  2: [ { t: 'o', x: 0, z: 0, hx: 2.4, hz: 2.4, rot: 0 }, { t: 'o', x: 0, z: 2.78, hx: 0.78, hz: 0.42, rot: 0 } ],                 /* 정자 기단 4.8×4.8 + 앞 계단 */
+  3: [ { t: 'c', x: 2.6, z: 0, r: 3.95 }, { t: 'c', x: -2.5, z: 0, r: 0.38 }, { t: 'c', x: -1.2, z: 1.9, r: 0.7 }, { t: 'c', x: 5.7, z: 1.5, r: 0.55 } ], /* 물웅덩이·물레바퀴, 물탱크 기둥, 바위 2 */
+  4: [ { t: 'o', x: 0, z: 0, hx: 1.52, hz: 1.52, rot: 0 }, { t: 'o', x: 0, z: 1.95, hx: 0.56, hz: 0.18, rot: 0 } ],                 /* 감시탑 다리 4개 + 사다리 */
+  6: [ { t: 'o', x: 0, z: 0, hx: 2.45, hz: 1.95, rot: 0 }, { t: 'c', x: 1.7, z: -0.5, r: 1.72 }, { t: 'o', x: 3.3, z: 1.1, hx: 1.0, hz: 0.58, rot: 0 }, { t: 'o', x: -3.0, z: 2.5, hx: 1.0, hz: 0.88, rot: 0 } ], /* 제재소 오두막 + 풍차 타워 + 원형 톱 테이블 + 통나무 더미 */
+  7: [ { t: 'o', x: 0, z: 2.5, hx: 2.28, hz: 1.38, rot: 0 } ],                                                                      /* 기차역 역사 본체만 (데크·선로·승강장 제외) */
+  9: [ { t: 'c', x: 0, z: 0, r: 4.2 } ],                                                                                           /* 천공의 누각 기단(회전하는 정사각 기단을 감싸는 원) */
+};
+/* 주차된 수레·픽업 트럭의 충돌 OBB — 수레 적재함 / 트럭 차체 발자국(foot) 기준 */
+function parkedVehicleCollider() {
+  if (!(state.cartParked && !state.cartPulling && !state.driving)) return null;
+  if (state.carry < 2 || state.cartTier !== state.carry) return null;
+  if (!isFinite(state.cartX) || !isFinite(state.cartZ)) return null;
+  const v = VEHICLES[state.carry]; if (!v) return null;
+  const s = v.scale || 1, f = v.foot || { hw: 0.5, hl: 0.7 };
+  const hw = (f.hw + 0.04) * s, hl = (f.hl + 0.06) * s, rot = state.cartYaw || 0;
+  return { t: 'o', cart: true, cx: state.cartX, cz: state.cartZ, hx: hw, hz: hl, rot: rot, _cos: Math.cos(rot), _sin: Math.sin(rot) };
+}
+/* 지금 보행을 막아야 하는 월드 충돌체 (완공된 건축물 + 주차 차량) */
+function activeObstacleColliders() {
+  const out = [];
+  for (let i = 0; i < STAGES.length; i++) {
+    const defs = LM_COLLIDERS[i]; if (!defs) continue;
+    const lm = landmarks[i]; if (!lm || !lm.group.visible || i >= state.stage) continue;
+    const s = LM_BASE[i], st = STAGES[i], th = st.rotY || 0;
+    const cs = Math.cos(th), sn = Math.sin(th);
+    for (let k = 0; k < defs.length; k++) {
+      const d = defs[k];
+      const cx = st.x + (d.x * s) * cs + (d.z * s) * sn;
+      const cz = st.z - (d.x * s) * sn + (d.z * s) * cs;
+      if (d.t === 'c') out.push({ t: 'c', idx: i, cx: cx, cz: cz, r: d.r * s });
+      else {
+        const rot = th + (d.rot || 0);
+        out.push({ t: 'o', idx: i, cx: cx, cz: cz, hx: d.hx * s, hz: d.hz * s, rot: rot, _cos: Math.cos(rot), _sin: Math.sin(rot) });
+      }
+    }
+  }
+  const vc = parkedVehicleCollider();
+  if (vc) out.push(vc);
+  return out;
+}
+/* 플레이어 원(반지름 pr)을 충돌체 밖으로 밀어낸 좌표 — 접선 방향은 그대로라 벽을 따라 부드럽게 미끄러진다 */
+function resolveStaticColliders(x, z, pr) {
+  if (pr === undefined) pr = PLAYER_R;
+  let px = x, pz = z;
+  for (let pass = 0; pass < 2; pass++) {
+    const cols = activeObstacleColliders();
+    for (let i = 0; i < cols.length; i++) {
+      const c = cols[i];
+      if (c.t === 'c') {
+        let dx = px - c.cx, dz = pz - c.cz;
+        const minD = c.r + pr, d2 = dx * dx + dz * dz;
+        if (d2 < minD * minD) {
+          let d = Math.sqrt(d2);
+          if (d < 1e-5) { dx = 1; dz = 0; d = 1; }
+          const k = (minD - d) / d;
+          px += dx * k; pz += dz * k;
+        }
+      } else {
+        const cs = c._cos, sn = c._sin;
+        const wx = px - c.cx, wz = pz - c.cz;
+        const lx = wx * cs - wz * sn, lz = wx * sn + wz * cs;
+        const qx = clamp(lx, -c.hx, c.hx), qz = clamp(lz, -c.hz, c.hz);
+        const ox = lx - qx, oz = lz - qz, d2 = ox * ox + oz * oz;
+        if (d2 > 1e-10) {
+          const d = Math.sqrt(d2);
+          if (d < pr) {
+            const k = (pr - d) / d, mlx = ox * k, mlz = oz * k;
+            px += mlx * cs + mlz * sn;
+            pz += -mlx * sn + mlz * cs;
+          }
+        } else {
+          /* 중심이 OBB 안쪽 → 가장 가까운 면 밖으로 밀어낸다 */
+          const dxp = c.hx - lx, dxn = c.hx + lx, dzp = c.hz - lz, dzn = c.hz + lz;
+          const m = Math.min(dxp, dxn, dzp, dzn);
+          let mlx = 0, mlz = 0;
+          if (m === dxp) mlx = dxp + pr;
+          else if (m === dxn) mlx = -(dxn + pr);
+          else if (m === dzp) mlz = dzp + pr;
+          else mlz = -(dzn + pr);
+          px += mlx * cs + mlz * sn;
+          pz += -mlx * sn + mlz * cs;
+        }
+      }
+    }
+  }
+  return { x: px, z: pz };
+}
+/* 보행 한 걸음: 충돌체 밖으로 밀어낸 뒤 땅·나무까지 확인 (기존 축 분리 슬라이딩 유지) */
+function movePlayerStep(sx, sz) {
+  const p = state.player;
+  if (sx === 0 && sz === 0) return;
+  let q = resolveStaticColliders(p.x + sx, p.z + sz);
+  if (groundAt(q.x, q.z) && !blockedByTree(q.x, q.z)) { p.x = q.x; p.z = q.z; return; }
+  q = resolveStaticColliders(p.x + sx, p.z);
+  if (groundAt(q.x, q.z) && !blockedByTree(q.x, q.z)) { p.x = q.x; p.z = q.z; return; }
+  q = resolveStaticColliders(p.x, p.z + sz);
+  if (groundAt(q.x, q.z) && !blockedByTree(q.x, q.z)) { p.z = q.z; }
+}
+/* 회전 OBB(가로 hw · 세로 hl)와 충돌체 교차 판정 — 트럭 운전용 (SAT) */
+function obbHitsCollider(x, z, hw, hl, cs, sn, c) {
+  if (c.t === 'c') {
+    const dx = c.cx - x, dz = c.cz - z;
+    const lx = dx * cs - dz * sn, lz = dx * sn + dz * cs;
+    const qx = clamp(lx, -hw, hw), qz = clamp(lz, -hl, hl);
+    const ox = lx - qx, oz = lz - qz;
+    return ox * ox + oz * oz < c.r * c.r;
+  }
+  const cc = c._cos, ss = c._sin;
+  const axes = [[cs, -sn], [sn, cs], [cc, -ss], [ss, cc]];
+  const dx = c.cx - x, dz = c.cz - z;
+  for (let i = 0; i < 4; i++) {
+    const ax = axes[i][0], az = axes[i][1];
+    const dist = Math.abs(dx * ax + dz * az);
+    const ra = hw * Math.abs(ax * cs + az * -sn) + hl * Math.abs(ax * sn + az * cs);
+    const rb = c.hx * Math.abs(ax * cc + az * -ss) + c.hz * Math.abs(ax * ss + az * cc);
+    if (dist > ra + rb) return false;
+  }
+  return true;
+}
+function vehicleHitsBuilding(v, x, z, yaw, pad) {
+  if (!v) return false;
+  const s = v.scale || 1, f = v.foot || { hw: 0.55, hl: 1.25 };
+  const add = pad || 0;
+  const hw = (f.hw + 0.02 + add) * s, hl = (f.hl + 0.04 + add) * s;
+  const cs = Math.cos(yaw), sn = Math.sin(yaw);
+  const cols = activeObstacleColliders();
+  for (let i = 0; i < cols.length; i++) {
+    if (cols[i].cart) continue;
+    if (obbHitsCollider(x, z, hw, hl, cs, sn, cols[i])) return true;
+  }
+  return false;
+}
+function truckHitsBuilding(x, z, yaw, v) { return vehicleHitsBuilding(v || VEHICLES[5], x, z, yaw, 0); }
+/* 점(x,z)이 반지름 r 원으로 건물·주차 차량에 닿는지 (트럭 안전 하차 지점 확인 등) */
+function blockedByBuilding(x, z, r) {
+  const cols = activeObstacleColliders();
+  const pr = r === undefined ? PLAYER_R : r;
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    if (c.t === 'c') {
+      const dx = x - c.cx, dz = z - c.cz, m = c.r + pr;
+      if (dx * dx + dz * dz < m * m) return true;
+    } else {
+      const wx = x - c.cx, wz = z - c.cz;
+      const lx = wx * c._cos - wz * c._sin, lz = wx * c._sin + wz * c._cos;
+      const qx = clamp(lx, -c.hx, c.hx), qz = clamp(lz, -c.hz, c.hz);
+      const ox = lx - qx, oz = lz - qz;
+      if (ox * ox + oz * oz < pr * pr) return true;
+    }
+  }
+  return false;
+}
+
 /* ---------- 입력 ---------- */
 const keys = { w: false, a: false, s: false, d: false, la: false, ra: false, ua: false, da: false };
 let chopHeld = false, targetTree = null, mouseDown = false, mouseMoved = 0;
@@ -6556,6 +6758,10 @@ function normKey(e) {
   return c;
 }
 window.addEventListener('keydown', (e) => {
+  if (state.joyEditOpen) {
+    if (e.code === 'Escape') closeJoySettings(false);
+    return;
+  }
   setTouchMode(false);
   const nk = normKey(e);
   const c = e.code;
@@ -6634,7 +6840,7 @@ function canvasMouseChop(e) {
 }
 canvasEl.addEventListener('contextmenu', (e) => e.preventDefault());
 canvasEl.addEventListener('pointerdown', (e) => {
-  if (state.mode !== 'play' || state.shopOpen) return;
+  if (state.mode !== 'play' || state.shopOpen || state.joyEditOpen) return;
   if (e.pointerType === 'mouse') {
     lastCanvasDownAt = performance.now();
     setTouchMode(false);
@@ -6652,7 +6858,7 @@ canvasEl.addEventListener('pointerdown', (e) => {
 canvasEl.addEventListener('mousedown', (e) => {
   if (e.button !== 0) return;
   if (performance.now() - lastTouchTime < 650) return;
-  if (state.mode !== 'play' || state.shopOpen) return;
+  if (state.mode !== 'play' || state.shopOpen || state.joyEditOpen) return;
   if (performance.now() - lastCanvasDownAt < 150) return;
   lastCanvasDownAt = performance.now();
   setTouchMode(false);
@@ -6670,7 +6876,7 @@ window.addEventListener('wheel', (e) => { if (e.ctrlKey || state.mode === 'play'
 const mouseEdge = { active: false, x: 0, y: 0, dir: 0, depth: 0 };
 function updateEdgeTurn(dt) {
   mouseEdge.dir = 0; mouseEdge.depth = 0;
-  if (state.mode !== 'play' || state.shopOpen || touchUI) return;
+  if (state.mode !== 'play' || state.shopOpen || state.joyEditOpen || touchUI) return;
   if (document.pointerLockElement === canvasEl) return;
   if (!mouseEdge.active) return;
   const nx = mouseEdge.x / Math.max(1, vw);
@@ -6691,6 +6897,7 @@ function applyMouseLook(dx, dy, sx, sy) {
 /* v7: pointermove와 mousemove를 모두 받되 같은 물리 이동은 한 번만 회전 */
 function processMouseEvent(e, src) {
   const now = performance.now();
+  if (state.joyEditOpen) { mouseLookLast = null; mouseEdge.active = false; return; }
   if (now - lastTouchTime < 650) return;   /* 터치 뒤 합성 마우스 이벤트는 무시 */
   const locked = document.pointerLockElement === canvasEl;
   if (locked) {
@@ -6788,7 +6995,7 @@ function joyUpdate(e) {
   ui.joyKnob.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + dy.toFixed(1) + 'px))';
 }
 ui.joy.addEventListener('pointerdown', (e) => {
-  if (state.mode !== 'play' || state.shopOpen) return;
+  if (state.mode !== 'play' || state.shopOpen || state.joyEditOpen) return;
   e.preventDefault(); e.stopPropagation(); Sfx.ensure();
   joyId = e.pointerId;
   const r = ui.joy.getBoundingClientRect();
@@ -6805,6 +7012,106 @@ function joyRelease(e) {
 }
 ui.joy.addEventListener('pointerup', joyRelease);
 ui.joy.addEventListener('pointercancel', joyRelease);
+
+/* ---------- v13.2: 조이스틱 위치 자유 설정 (localStorage 'island_lumber_ui_v1') ---------- */
+const UI_KEY = 'island_lumber_ui_v1';
+const uiPrefs = { joy: null };    /* joy: { xf, yf } — 화면(스테이지) 가로·세로에 대한 조이스틱 중심 비율 */
+let joyEditBackup = null, joyDrag = null;
+function loadUiPrefs() {
+  try {
+    const raw = localStorage.getItem(UI_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d && d.joy && isFinite(d.joy.xf) && isFinite(d.joy.yf)) uiPrefs.joy = { xf: clamp(+d.joy.xf, 0, 1), yf: clamp(+d.joy.yf, 0, 1) };
+    else uiPrefs.joy = null;
+  } catch (e) { uiPrefs.joy = null; }
+}
+function saveUiPrefs() {
+  try {
+    localStorage.setItem(UI_KEY, JSON.stringify({ v: 1, joy: uiPrefs.joy ? { xf: +uiPrefs.joy.xf.toFixed(4), yf: +uiPrefs.joy.yf.toFixed(4) } : null }));
+  } catch (e) {}
+}
+function joyClampCenter(cx, cy) {
+  const el = ui.joy; if (!el) return { x: cx, y: cy };
+  const w = el.offsetWidth || 124, h = el.offsetHeight || 124, m = 6;
+  const minX = w / 2 + m, maxX = Math.max(minX, vw - w / 2 - m);
+  const minY = h / 2 + m, maxY = Math.max(minY, vh - h / 2 - m);
+  return { x: clamp(cx, minX, maxX), y: clamp(cy, minY, maxY) };
+}
+function applyJoyPos() {
+  const el = ui.joy; if (!el) return;
+  if (!uiPrefs.joy) { el.style.left = ''; el.style.top = ''; el.style.bottom = ''; el.style.transform = ''; return; }
+  const c = joyClampCenter(uiPrefs.joy.xf * vw, uiPrefs.joy.yf * vh);
+  el.style.left = c.x.toFixed(1) + 'px';
+  el.style.top = c.y.toFixed(1) + 'px';
+  el.style.bottom = 'auto';
+  el.style.transform = 'translate(-50%,-50%)';
+  uiPrefs.joy = { xf: c.x / Math.max(1, vw), yf: c.y / Math.max(1, vh) };
+}
+function resetJoyKnob() {
+  joyId = null; joyVec.x = 0; joyVec.y = 0;
+  if (ui.joyKnob) ui.joyKnob.style.transform = 'translate(-50%,-50%)';
+}
+function openJoySettings() {
+  if (state.mode !== 'play' || state.joyEditOpen) return false;
+  state.joyEditOpen = true;
+  joyEditBackup = uiPrefs.joy ? { xf: uiPrefs.joy.xf, yf: uiPrefs.joy.yf } : null;
+  joyDrag = null;
+  releaseHeldInput(); resetJoyKnob();
+  if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
+  stageEl.classList.add('joy-edit');
+  if (ui.joySettings) ui.joySettings.classList.remove('hidden');
+  applyJoyPos();
+  Sfx.click();
+  return true;
+}
+function closeJoySettings(save) {
+  if (!state.joyEditOpen) return false;
+  if (save) saveUiPrefs();
+  else { uiPrefs.joy = joyEditBackup ? { xf: joyEditBackup.xf, yf: joyEditBackup.yf } : null; }
+  joyEditBackup = null; joyDrag = null;
+  state.joyEditOpen = false;
+  stageEl.classList.remove('joy-edit');
+  if (ui.joySettings) ui.joySettings.classList.add('hidden');
+  resetJoyKnob();
+  applyJoyPos();
+  Sfx.click();
+  return true;
+}
+function resetJoyDefault() {
+  uiPrefs.joy = null;
+  joyEditBackup = null;
+  applyJoyPos();
+  saveUiPrefs();
+  Sfx.click();
+  return true;
+}
+/* 편집 모드: 조이스틱 자체를 손가락/마우스로 끌어 화면 어디든 옮긴다 (가장자리 안전 클램프) */
+ui.joy.addEventListener('pointerdown', (e) => {
+  if (!state.joyEditOpen || state.mode !== 'play') return;
+  e.preventDefault(); e.stopPropagation();
+  const r = ui.joy.getBoundingClientRect();
+  const pt = toStage(e.clientX, e.clientY);
+  const jc = toStage(r.left + r.width / 2, r.top + r.height / 2);
+  joyDrag = { id: e.pointerId, ox: pt.x - jc.x, oy: pt.y - jc.y };
+  try { ui.joy.setPointerCapture(e.pointerId); } catch (err) {}
+  Sfx.ensure();
+});
+ui.joy.addEventListener('pointermove', (e) => {
+  if (!joyDrag || e.pointerId !== joyDrag.id) return;
+  e.preventDefault();
+  const pt = toStage(e.clientX, e.clientY);
+  const c = joyClampCenter(pt.x - joyDrag.ox, pt.y - joyDrag.oy);
+  uiPrefs.joy = { xf: c.x / Math.max(1, vw), yf: c.y / Math.max(1, vh) };
+  applyJoyPos();
+});
+function joyDragEnd(e) { if (joyDrag && e.pointerId === joyDrag.id) joyDrag = null; }
+ui.joy.addEventListener('pointerup', joyDragEnd);
+ui.joy.addEventListener('pointercancel', joyDragEnd);
+if (ui.btnSettings) ui.btnSettings.addEventListener('click', (e) => { e.stopPropagation(); openJoySettings(); });
+if (ui.btnJoyDefault) ui.btnJoyDefault.addEventListener('click', (e) => { e.stopPropagation(); resetJoyDefault(); });
+if (ui.btnJoySave) ui.btnJoySave.addEventListener('click', (e) => { e.stopPropagation(); closeJoySettings(true); });
+if (ui.joySettings) ui.joySettings.addEventListener('pointerdown', (e) => e.stopPropagation());
 
 /* ---------- 플레이어 ---------- */
 function updatePlayer(dt, t) {
@@ -6832,18 +7139,15 @@ function updatePlayer(dt, t) {
     const dl = Math.hypot(dx, dz) || 1;
     dx = dx / dl * mag; dz = dz / dl * mag;
     const step = sp * dt;
-    const nx = p.x + dx * step, nz = p.z + dz * step;
-    const g = groundAt(nx, nz);
-    if (g && !blockedByTree(nx, nz)) { p.x = nx; p.z = nz; }
-    else {
-      const gx = groundAt(p.x + dx * step, p.z);
-      if (gx && !blockedByTree(p.x + dx * step, p.z)) p.x += dx * step;
-      else {
-        const gz = groundAt(p.x, p.z + dz * step);
-        if (gz && !blockedByTree(p.x, p.z + dz * step)) p.z += dz * step;
-      }
-    }
+    movePlayerStep(dx * step, dz * step);
     p.walkPhase += dt * sp * 1.9;
+  }
+  /* v13.2: 완성된 건물 안에 서 있게 되면 밖으로 자연스럽게 밀어낸다 */
+  {
+    const q = resolveStaticColliders(p.x, p.z);
+    if (q.x !== p.x || q.z !== p.z) {
+      if (groundAt(q.x, q.z) && !blockedByTree(q.x, q.z)) { p.x = q.x; p.z = q.z; }
+    }
   }
   /* v12: 실제로 이동한 속도 — 발소리·수레 굴림음의 기준 */
   p.speed = dt > 0 ? Math.hypot(p.x - px0, p.z - pz0) / dt : 0;
@@ -7087,7 +7391,7 @@ function cartAim() {
 }
 /* 수레 E(넣기/꺼내기·트럭 탑승) 전용 프롬프트 (v12: E는 절대 수레를 끌거나 놓지 않는다) */
 function cartInteractionPrompt() {
-  if (state.mode !== 'play' || state.shopOpen || state.driving || state.cartPulling) return null;
+  if (state.mode !== 'play' || state.shopOpen || state.joyEditOpen || state.driving || state.cartPulling) return null;
   const tier = state.carry; if (tier < 2) return null;
   const a = cartAim(); if (!a) return null;
   const v = a.v, ios = v.ios;
@@ -7116,7 +7420,7 @@ function cartInteractionPrompt() {
 }
 /* v12: 수레 끌기/놓기(F · 전용 버튼) 프롬프트 — E 넣기/꺼내기와 완전히 분리 */
 function cartPullPrompt() {
-  if (state.mode !== 'play' || state.shopOpen || state.driving) return null;
+  if (state.mode !== 'play' || state.shopOpen || state.joyEditOpen || state.driving) return null;
   if (state.carry < 2 || state.carry === 5) return null;   /* 트럭은 운전한다 */
   if (state.cartPulling) return { kind: 'cartPark', txt: '수레 놓기', btn: '놓기' };
   if (handTotal() > 0) return null;                        /* 빈손일 때만 손잡이를 잡는다 */
@@ -7129,7 +7433,7 @@ function cartPullPrompt() {
 }
 /* 지금 E(또는 줍기/놓기·넣기/꺼내기 버튼)가 무엇을 하는지 — 끌기/놓기는 cartPullPrompt 담당 */
 function computePrompt() {
-  if (state.mode !== 'play' || state.shopOpen) return null;
+  if (state.mode !== 'play' || state.shopOpen || state.joyEditOpen) return null;
   if (state.driving) return { kind: 'truckExit', txt: '트럭에서 내리기', btn: '내리기' };
   if (state.cartPulling) return null;   /* 끌고 있는 동안은 놓기(F)만 — 줍기/놓기 안내와 섞지 않는다 */
   const s = activeStage();
@@ -7545,7 +7849,7 @@ function completeStage() {
 /* ---------- 벌목/스윙 업데이트 ---------- */
 let hitStop = 0;   /* v7: 타격 순간 35~55ms 히트 스톱 */
 function updateChop(dt, t) {
-  const canAct = state.mode === 'play' && !state.shopOpen && !state.driving && !state.cartPulling;
+  const canAct = state.mode === 'play' && !state.shopOpen && !state.joyEditOpen && !state.driving && !state.cartPulling;
   targetTree = canAct ? findTargetTree() : null;
   if (hitStop > 0) {
     hitStop = Math.max(0, hitStop - dt);
@@ -7670,7 +7974,7 @@ function truckSafeExitPoint(yaw, cx, cz) {
     const lx = cands[i][0], lz = cands[i][1];
     const wx = cx + lx * c + lz * sn, wz = cz - lx * sn + lz * c;
     const g = groundAt(wx, wz);
-    if (g && !blockedByTree(wx, wz)) return { x: wx, z: wz, gy: g.y };
+    if (g && !blockedByTree(wx, wz) && !blockedByBuilding(wx, wz)) return { x: wx, z: wz, gy: g.y };
   }
   return null;
 }
@@ -7722,14 +8026,16 @@ function updateDriving(dt, t) {
   const v = VEHICLES[5];
   if (v) {
     const ok = vehicleGroundOk(v, nx, nz, yaw);
-    if (ok) {
+    const curHit = truckHitsBuilding(state.cartX, state.cartZ, state.cartYaw, v);
+    const hitB = ok && truckHitsBuilding(nx, nz, yaw, v);
+    if (ok && (!hitB || curHit)) {
       state.cartX = nx; state.cartZ = nz; state.cartYaw = yaw;
       state.cartY = lerp(state.cartY, ok.y, 1 - Math.exp(-14 * dt));
       state.driveSpeed = spd;
     } else {
-      /* 물·나무·절벽 → 안전하게 멈춤 */
+      /* 물·나무·절벽·건물 → 안전하게 멈춤 (v13.2: 건물 충돌 포함) */
       state.driveSpeed = -spd * 0.10;
-      if (Math.abs(spd) > 2.4) toast('앞이 막혀 있어요!', 1100);
+      if (Math.abs(spd) > 2.4) toast(hitB ? '건물에 부딪혔어요!' : '앞이 막혀 있어요!', 1100);
     }
   } else { state.driveSpeed = 0; }
   state.cartParked = true; state.cartPulling = false;
@@ -7792,7 +8098,7 @@ function update(dt, t) {
     const fc = state.freeCam;
     camera.position.set(fc.x, fc.y, fc.z);
     camera.lookAt(fc.tx, fc.ty, fc.tz);
-  } else if (state.mode === 'play' && !state.shopOpen) { if (state.driving) updateDriving(dt, t); else updatePlayer(dt, t); }
+  } else if (state.mode === 'play' && !state.shopOpen && !state.joyEditOpen) { if (state.driving) updateDriving(dt, t); else updatePlayer(dt, t); }
   else idleCamera();
   updateChop(dt, t);
   updateViewmodel(dt, t);
@@ -7861,6 +8167,7 @@ function resize() {
   vmCam.aspect = vw / vh;
   vmCam.updateProjectionMatrix();
   updateOrientBtns();
+  applyJoyPos();   /* v13.2: 저장된 조이스틱 위치를 화면 비율·클램프에 맞춰 복원 */
 }
 
 /* ---------- 테스트 / 검증용 API ---------- */
@@ -7932,8 +8239,8 @@ function apiTotals() {
 }
 
 window.ISLAND_LUMBER = {
-  version: '13.1.0',
-  build: 'v13',
+  version: '13.2.0',
+  build: 'v13.2',
   data: {
     ISLANDS: ISLANDS.map((i) => ({ key: i.key, name: i.name, cx: i.cx, cz: i.cz, R: i.R })),
     TREE_TYPES: TREE_TYPES.map((t) => ({ key: t.key, name: t.name, logs: t.logs, hp: t.hp, island: t.island, count: t.count })),
@@ -8001,6 +8308,40 @@ window.ISLAND_LUMBER = {
   placeLogs: placeCarried,
   dropLog() { return dropOneLog(); },
   actionPrompt() { return computePrompt(); },   /* v10: 이름 변경(정적 스캐너가 window.prompt 호출로 오인하지 않게) */
+  /* v13.2: 건물·차량 충돌 / 조이스틱 위치 설정 검증용 API */
+  collisionInfo() {
+    const cols = activeObstacleColliders();
+    const pv = parkedVehicleCollider();
+    return {
+      playerR: PLAYER_R,
+      colliders: cols.map((c) => c.t === 'c'
+        ? { t: 'c', idx: c.idx === undefined ? -1 : c.idx, cart: !!c.cart, x: +c.cx.toFixed(3), z: +c.cz.toFixed(3), r: +c.r.toFixed(3) }
+        : { t: 'o', idx: c.idx === undefined ? -1 : c.idx, cart: !!c.cart, x: +c.cx.toFixed(3), z: +c.cz.toFixed(3), hx: +c.hx.toFixed(3), hz: +c.hz.toFixed(3), rot: +c.rot.toFixed(3) }),
+      blockedAtPlayer: blockedByBuilding(state.player.x, state.player.z),
+      parkedVehicle: pv ? { x: +pv.cx.toFixed(3), z: +pv.cz.toFixed(3), hx: +pv.hx.toFixed(3), hz: +pv.hz.toFixed(3), rot: +pv.rot.toFixed(3) } : null,
+    };
+  },
+  collidesAt(x, z, r) { return blockedByBuilding(+x, +z, r === undefined ? PLAYER_R : +r); },
+  truckHitsAt(x, z, yaw) { return truckHitsBuilding(+x, +z, +yaw || 0, VEHICLES[5]); },
+  resolveAt(x, z, r) { const q = resolveStaticColliders(+x, +z, r === undefined ? PLAYER_R : +r); return { x: +q.x.toFixed(4), z: +q.z.toFixed(4) }; },
+  uiState() {
+    let stored = null;
+    try { stored = localStorage.getItem(UI_KEY); } catch (e) {}
+    return { joy: uiPrefs.joy ? { xf: uiPrefs.joy.xf, yf: uiPrefs.joy.yf } : null, editOpen: !!state.joyEditOpen, stored: stored };
+  },
+  joyInfo() {
+    const el = ui.joy, rect = el ? el.getBoundingClientRect() : null;
+    const stageC = rect ? toStage(rect.left + rect.width / 2, rect.top + rect.height / 2) : null;
+    return {
+      editOpen: !!state.joyEditOpen, pref: uiPrefs.joy ? { xf: +uiPrefs.joy.xf.toFixed(4), yf: +uiPrefs.joy.yf.toFixed(4) } : null,
+      center: stageC ? { x: +stageC.x.toFixed(1), y: +stageC.y.toFixed(1) } : null,
+      rect: rect ? { left: +rect.left.toFixed(1), top: +rect.top.toFixed(1), w: +rect.width.toFixed(1), h: +rect.height.toFixed(1) } : null,
+      visible: !!(rect && rect.width > 0 && rect.height > 0),
+      inlineLeft: el ? el.style.left : '', inlineTop: el ? el.style.top : '', transform: el ? el.style.transform : '',
+      vec: { x: +joyVec.x.toFixed(3), y: +joyVec.y.toFixed(3) }, vw, vh,
+    };
+  },
+  openJoySettings, closeJoySettings, resetJoyDefault,
   /* v12.1: 터치 버튼 상태(라벨·표시 여부) — 검증용 */
   touchButtons() {
     const info = (el) => el ? { id: el.id, label: el.textContent, hidden: el.classList.contains('hidden'), act: el.classList.contains('act'), blocked: el.classList.contains('blocked'), off: el.classList.contains('off'), hot: el.classList.contains('hot') } : null;
@@ -8243,6 +8584,7 @@ window.ISLAND_LUMBER = {
 
 /* ---------- 부트 ---------- */
 function boot() {
+  loadUiPrefs();
   touchUI = detectTouch();
   state.touch = touchUI;
   stageEl.classList.toggle('touch', touchUI);
