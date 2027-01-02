@@ -4758,7 +4758,7 @@ function closeShop() {
 function releaseHeldInput() {
   chopHeld = false; mouseDown = false; mouseLookLast = null;
   mouseEdge.active = false;
-  keys.w = keys.s = keys.a = keys.d = false;
+  keys.w = keys.s = keys.a = keys.d = keys.la = keys.ra = keys.ua = keys.da = false;
   joyVec.x = 0; joyVec.y = 0; joyId = null;
   if (ui.joyKnob) ui.joyKnob.style.transform = 'translate(-50%,-50%)';
   lookPointers.clear();
@@ -5117,7 +5117,7 @@ function blockedByTree(x, z) {
 }
 
 /* ---------- 입력 ---------- */
-const keys = { w: false, a: false, s: false, d: false };
+const keys = { w: false, a: false, s: false, d: false, la: false, ra: false, ua: false, da: false };
 let chopHeld = false, targetTree = null, mouseDown = false, mouseMoved = 0;
 const lookPointers = new Map();
 let lastMouseStage = { x: 0, y: 0 };
@@ -5212,6 +5212,10 @@ window.addEventListener('keydown', (e) => {
   else if (nk === 's') keys.s = true;
   else if (nk === 'a') keys.a = true;
   else if (nk === 'd') keys.d = true;
+  else if (c === 'ArrowLeft') { e.preventDefault(); keys.la = true; }
+  else if (c === 'ArrowRight') { e.preventDefault(); keys.ra = true; }
+  else if (c === 'ArrowUp') { e.preventDefault(); keys.ua = true; }
+  else if (c === 'ArrowDown') { e.preventDefault(); keys.da = true; }
   else if (c === 'Space') {
     e.preventDefault();
     if (!e.repeat && state.mode === 'play' && !state.shopOpen) { Sfx.ensure(); chopHeld = true; startChop(); }
@@ -5244,6 +5248,10 @@ window.addEventListener('keyup', (e) => {
   else if (nk === 's') keys.s = false;
   else if (nk === 'a') keys.a = false;
   else if (nk === 'd') keys.d = false;
+  else if (e.code === 'ArrowLeft') keys.la = false;
+  else if (e.code === 'ArrowRight') keys.ra = false;
+  else if (e.code === 'ArrowUp') keys.ua = false;
+  else if (e.code === 'ArrowDown') keys.da = false;
   else if (e.code === 'Space') chopHeld = false;
 });
 window.addEventListener('blur', () => { releaseHeldInput(); });
@@ -5300,7 +5308,12 @@ canvasEl.addEventListener('mousedown', (e) => {
 });
 let lastPtrDedupe = { x: -99999, y: -99999, t: -1e9 };
 /* v8: 마우스가 화면 좌우 끝 12%에 머무르면 그 방향으로 계속 회전 (PointerLock이 막혀도 360° 둘러보기) */
-const EDGE_FRAC = 0.08, EDGE_TURN_RATE = 1.9, MOUSE_DELTA_MAX = 42;
+const EDGE_FRAC = 0.10, EDGE_TURN_RATE = 2.1, MOUSE_DELTA_MAX = 42;
+document.addEventListener('mouseleave', () => { mouseEdge.active = false; mouseLookLast = null; });
+window.addEventListener('wheel', (e) => { if (e.ctrlKey || state.mode === 'play') e.preventDefault(); }, { passive: false });
+['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => {
+  window.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+});
 const mouseEdge = { active: false, x: 0, y: 0, dir: 0, depth: 0 };
 function updateEdgeTurn(dt) {
   mouseEdge.dir = 0; mouseEdge.depth = 0;
@@ -5438,6 +5451,12 @@ ui.joy.addEventListener('pointercancel', joyRelease);
 /* ---------- 플레이어 ---------- */
 function updatePlayer(dt, t) {
   updateEdgeTurn(dt);
+  if (state.mode === 'play' && !state.shopOpen) {
+    if (keys.la) state.player.yaw += 2.2 * dt;
+    if (keys.ra) state.player.yaw -= 2.2 * dt;
+    if (keys.ua) state.player.pitch = clamp(state.player.pitch + 1.5 * dt, -1.25, 1.18);
+    if (keys.da) state.player.pitch = clamp(state.player.pitch - 1.5 * dt, -1.25, 1.18);
+  }
   const p = state.player;
   let f = 0, s = 0;
   if (keys.w) f += 1; if (keys.s) f -= 1; if (keys.d) s += 1; if (keys.a) s -= 1;
