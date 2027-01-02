@@ -579,7 +579,7 @@ function coasterBand(x, z) {
 const SAVE_KEY = 'island_lumber_save_v1';
 const PAD_R = 3.9;
 
-function freshPlayer() { return { x: 1.5, z: 9.5, yaw: 0, pitch: -0.05, gy: 0, walkPhase: 0, bobAmt: 0, moveLen: 0 }; }
+function freshPlayer() { return { x: 1.5, z: 9.5, yaw: 0, pitch: -0.05, gy: 0, walkPhase: 0, bobAmt: 0, moveLen: 0, speed: 0 }; }
 const state = {
   mode: 'title', shopOpen: false, muted: false, rotated: false, finished: false, touch: false,
   money: 0, carried: 0, tool: 0, carry: 0, str: 1, spd: 1,
@@ -1090,7 +1090,7 @@ function mergeParts(parts, opts) {
 const Sfx = {
   ctx: null, master: null, muted: false, saw: null,
   ensure() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) {} } return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') { try { const r = this.ctx.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } return; }
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -1130,12 +1130,66 @@ const Sfx = {
     src.connect(f); f.connect(g); g.connect(this.master);
     src.start(t0); src.stop(t0 + dur + 0.03);
   },
-  thwack(pitch, vol) {
+  /* v12 SFX: 소리 모양을 잡는 보조 헬퍼 (공격→유지→감쇠가 있는 바람/잎사귀 소리) */
+  _wash(t0, dur, f0, f1, q, peak, type, attack, hold) {
+    const c = this.ctx; if (!c) return;
+    const len = Math.max(1, Math.floor(c.sampleRate * (dur + 0.05)));
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = type || 'bandpass';
+    f.frequency.setValueAtTime(f0, t0); f.Q.value = q || 1;
+    if (f1) f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
+    const g = c.createGain();
+    const a = Math.max(0.008, dur * (attack === undefined ? 0.25 : attack));
+    const h = Math.min(dur * 0.96, Math.max(a + 0.012, dur * (hold === undefined ? 0.55 : hold)));
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + a);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * 0.6), t0 + h);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.start(t0); src.stop(t0 + dur + 0.03);
+  },
+  /* v12 SFX: 나무가 삐걱 갈라지는 톱니파 공명 (center 미지정 시 f0의 4.2배 대역) */
+  _creak(t0, dur, f0, f1, peak, q, center) {
+    const c = this.ctx; if (!c) return;
+    const o = c.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t0);
+    o.frequency.linearRampToValueAtTime(Math.max(20, f1), t0 + dur * 0.45);
+    o.frequency.linearRampToValueAtTime(Math.max(20, f0 * 0.82), t0 + dur);
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q || 5;
+    f.frequency.setValueAtTime(Math.max(120, center || f0 * 4.2), t0);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + Math.min(0.045, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(f); f.connect(g); g.connect(this.master);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  },
+  /* v12: 도끼 타격 — 묵직한 저음 쿵 + 섬유 크랙 + 피치 랜덤. split(0~1)이 클수록 더 갈라진다 */
+  thwack(pitch, vol, split) {
     if (!this.ok()) return;
-    const t = this.ctx.currentTime, p = pitch || 1, v = vol === undefined ? 1 : vol;
-    this._noise(t, 0.07, 560 * p, 1.4, 0.42 * v, 'bandpass');
+    const t = this.ctx.currentTime, v = vol === undefined ? 1 : vol;
+    const p = (pitch || 1) * (0.94 + Math.random() * 0.12);
+    const sp = clamp(split || 0, 0, 1);
+    /* 묵직한 저음 쿵 */
+    this._tone(72 * p, 'sine', t, 0.17, 0.36 * v, 40 * p);
+    this._noise(t, 0.04, 150 * p, 0.8, 0.22 * v, 'lowpass');
+    /* 도끼 날이 박히는 기본 타격 */
+    this._noise(t, 0.07, 560 * p, 1.4, 0.42 * v, 'bandpass', 400 * p);
     this._tone(185 * p, 'triangle', t, 0.085, 0.3 * v, 92 * p);
-    this._tone(105 * p, 'sine', t, 0.12, 0.26 * v, 58 * p);
+    this._tone(105 * p, 'sine', t, 0.12, 0.24 * v, 58 * p);
+    /* 나무 섬유가 쪼개지는 짧은 노이즈 크랙 (2~3겹) */
+    const cr = (0.16 + 0.2 * sp) * v;
+    this._noise(t + 0.004, 0.036, 2100 * p, 2.6, cr, 'bandpass', 780 * p);
+    this._noise(t + 0.024, 0.028, 3300 * p, 3.2, cr * 0.62, 'bandpass', 1200 * p);
+    this._noise(t + 0.05 + Math.random() * 0.02, 0.045, 1500 * p, 2.0, cr * 0.5, 'bandpass', 520 * p);
+    if (sp > 0.08) {
+      /* 체력이 낮아질수록 더 길게 갈라지는 섬유 + 낮은 삐걱 */
+      this._wash(t + 0.02, 0.11 + 0.13 * sp, 1180 * p, 420 * p, 1.3, (0.09 + 0.2 * sp) * v, 'bandpass', 0.14, 0.5);
+      this._creak(t + 0.018, 0.1 + 0.08 * sp, (95 + 35 * sp) * p, (150 + 45 * sp) * p, (0.05 + 0.13 * sp) * v, 6, (700 + 300 * sp) * p);
+    }
   },
   crunch() {
     if (!this.ok()) return; const t = this.ctx.currentTime;
@@ -1147,6 +1201,9 @@ const Sfx = {
     if (!this.ok()) return; const t = this.ctx.currentTime;
     this._tone(86, 'sine', t, 0.3, 0.55, 36);
     this._noise(t, 0.24, 190, 0.6, 0.42, 'lowpass');
+    /* v12: 묵직함을 더하는 나무 몸통 울림 */
+    this._tone(118, 'triangle', t, 0.12, 0.24, 58);
+    this._noise(t + 0.01, 0.06, 720, 1.6, 0.12, 'bandpass', 320);
   },
   coin() {
     if (!this.ok()) return; const t = this.ctx.currentTime;
@@ -1179,16 +1236,40 @@ const Sfx = {
     this._noise(t, 0.085, 430 * p, 2.4, 0.36, 'bandpass', 210 * p);
     this._tone(84 * p, 'sine', t, 0.15, 0.26, 46 * p);
   },
-  toss() {
+  /* v12: 통나무를 던지거나 집을 때 — 가볍게 바람을 가르는 whoosh. hollow=true면 놓였을 때 통통 울리는 빈 통나무 소리까지 */
+  toss(hollow) {
     if (!this.ok()) return; const t = this.ctx.currentTime;
-    this._noise(t, 0.13, 820, 0.7, 0.12, 'bandpass', 1750);
+    const p = 0.93 + Math.random() * 0.14;
+    this._wash(t, 0.15, 520 * p, 1550 * p, 0.7, 0.17, 'bandpass', 0.38, 0.58);
+    this._wash(t, 0.12, 1650 * p, 900 * p, 0.9, 0.075, 'bandpass', 0.32, 0.55);
+    if (hollow) {
+      /* 놓인 통나무가 톡 톡 튕기는 빈 속 소리 */
+      const tp = t + 0.095;
+      this._tone(152 * p, 'triangle', tp, 0.1, 0.2, 88 * p);
+      this._tone(248 * p, 'sine', tp, 0.075, 0.11, 205 * p);
+      this._noise(tp, 0.06, 520 * p, 2.2, 0.14, 'bandpass', 260 * p);
+      this._tone(170 * p, 'triangle', tp + 0.085, 0.075, 0.09, 104 * p);
+      this._noise(tp + 0.085, 0.045, 560 * p, 2.4, 0.06, 'bandpass', 300 * p);
+    }
   },
-  /* v10: 통나무를 발밑에 내려놓을 때의 둔탁한 나무 소리 */
+  /* v12: 통나무를 발밑에 내려놓을 때 — 바람 가르는 whoosh → 통통 울리는 빈 통나무(두세 번 튕김) */
   dropLog() {
     if (!this.ok()) return; const t = this.ctx.currentTime;
-    this._tone(128, 'triangle', t, 0.12, 0.3, 68);
-    this._noise(t, 0.1, 360, 1.8, 0.26, 'bandpass', 170);
-    this._tone(74, 'sine', t + 0.02, 0.16, 0.22, 44);
+    const p = 0.93 + Math.random() * 0.14;
+    this._wash(t, 0.1, 900 * p, 1900 * p, 0.8, 0.09, 'bandpass', 0.34, 0.5);
+    const tl = t + 0.07;
+    this._tone(146 * p, 'triangle', tl, 0.12, 0.36, 82 * p);
+    this._tone(258 * p, 'sine', tl, 0.085, 0.15, 210 * p);
+    this._tone(392 * p, 'sine', tl, 0.05, 0.06, 350 * p);
+    this._noise(tl, 0.085, 430 * p, 2.2, 0.3, 'bandpass', 205 * p);
+    this._tone(80 * p, 'sine', tl, 0.16, 0.24, 46 * p);
+    const tb = tl + 0.115;
+    this._tone(170 * p, 'triangle', tb, 0.08, 0.14, 110 * p);
+    this._tone(300 * p, 'sine', tb, 0.05, 0.06, 250 * p);
+    this._noise(tb, 0.05, 520 * p, 2.5, 0.09, 'bandpass', 300 * p);
+    const tc = tb + 0.07;
+    this._tone(186 * p, 'triangle', tc, 0.055, 0.055, 130 * p);
+    this._noise(tc, 0.035, 600 * p, 2.6, 0.035, 'bandpass', 380 * p);
   },
   fanfare() {
     if (!this.ok()) return; const t = this.ctx.currentTime;
@@ -1237,6 +1318,231 @@ const Sfx = {
       s.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
       setTimeout(() => { try { s.o1.stop(); s.o2.stop(); s.ns.stop(); } catch (e) {} }, 140);
     } catch (e) {}
+  },
+  /* ================= v12: 걷기 · 기합 · 나무 쓰러짐 · 수레/트럭 지속음 ================= */
+  /* v12: 잔디·흙을 밟는 사박+톡. side 0=왼발 1=오른발(미세한 피치 차), vol 0~1 */
+  step(side, vol, onBridge) {
+    if (!this.ok()) return; const t = this.ctx.currentTime;
+    const v = vol === undefined ? 0.8 : vol;
+    const br = !!onBridge;
+    const p = (side ? 1.055 : 0.945) * (0.95 + Math.random() * 0.1) * (br ? 1.24 : 1);
+    /* 흙·잔디를 밟는 부드러운 사박 */
+    this._noise(t, 0.085, (br ? 640 : 780) * p, 0.8, 0.078 * v, 'bandpass', (br ? 330 : 430) * p);
+    /* 발바닥이 땅에 닿는 톡 (아주 옅게) */
+    this._tone((br ? 138 : 98) * p, 'sine', t, 0.07, 0.1 * v, (br ? 88 : 58) * p);
+    /* 풀잎 스치는 작은 고음 */
+    this._noise(t + 0.012, 0.045, (br ? 2100 : 2600) * p, 0.7, 0.032 * v, 'bandpass', 1700 * p);
+  },
+  /* v12: 짧은 포먼트 필터 기합/신음 — kind 'chop'(도끼) 또는 'lift'(통나무 들기) */
+  grunt(kind) {
+    if (!this.ok()) return; const c = this.ctx, t = c.currentTime;
+    const lift = kind === 'lift';
+    const dur = lift ? 0.21 : 0.15;
+    const f0 = (lift ? 116 : 150) * (0.93 + Math.random() * 0.15);
+    const f1 = f0 * (lift ? 0.72 : 0.66);
+    const g = c.createGain();
+    const peak = lift ? 0.46 : 0.5;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(peak * 0.55, t + dur * 0.5);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(this.master);
+    const o = c.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    const vowels = lift
+      ? [[520, 980, 2400], [610, 1120, 2500], [470, 880, 2350]]
+      : [[700, 1220, 2600], [640, 1100, 2450], [760, 1300, 2700]];
+    const vw = vowels[(Math.random() * vowels.length) | 0];
+    const qs = [5.5, 7.5, 9], gs = [1.0, 0.62, 0.2];
+    for (let i = 0; i < 3; i++) {
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = vw[i]; f.Q.value = qs[i];
+      const fg = c.createGain(); fg.gain.value = gs[i];
+      o.connect(f); f.connect(fg); fg.connect(g);
+    }
+    /* 숨소리 한 겹 */
+    const nb = c.createBuffer(1, Math.max(1, Math.floor(c.sampleRate * dur)), c.sampleRate);
+    const nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const ns = c.createBufferSource(); ns.buffer = nb;
+    const nf = c.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = lift ? 1400 : 1850; nf.Q.value = 1.2;
+    const ng = c.createGain(); ng.gain.value = 0.3;
+    ns.connect(nf); nf.connect(ng); ng.connect(g);
+    o.start(t); o.stop(t + dur + 0.03); ns.start(t); ns.stop(t + dur + 0.02);
+  },
+  /* v12: 가끔만(도끼질 6~8타에 1번꼴, 쿨다운 2.5~3.5초) 기합이 터지게 */
+  maybeGrunt(kind) {
+    const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    if (this.muted) return false;
+    if (now - (this._lastGruntAt === undefined ? -1e9 : this._lastGruntAt) < 2500 + Math.random() * 1000) return false;
+    const chance = kind === 'lift' ? 0.36 : 0.145;   /* 도끼질은 약 1/7 확률 */
+    if (Math.random() > chance) return false;
+    this._lastGruntAt = now;
+    this.gruntCount = (this.gruntCount || 0) + 1;
+    this.grunt(kind);
+    return true;
+  },
+  /* v12: 나뭇잎이 와르르 흩어지거나 바스락 잔향으로 남는 필터링 노이즈 */
+  leavesRustle(vol, dur, delay) {
+    if (!this.ok()) return; const t0 = this.ctx.currentTime + (delay || 0);
+    const v = vol === undefined ? 1 : vol, d = dur || 0.7;
+    /* 멀리서 와르르 퍼지는 잎사귀 구름 */
+    this._wash(t0, d * 1.15, 2900, 4600, 0.6, 0.21 * v, 'bandpass', 0.16, 0.42);
+    this._wash(t0 + d * 0.08, d * 0.9, 1800, 3400, 0.5, 0.125 * v, 'bandpass', 0.2, 0.4);
+    /* 잎끼리 스치는 바스락 개별 소리 */
+    const n = Math.max(6, Math.round(d * 15));
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
+      const at = t0 + d * (Math.pow(u, 0.82) * 0.94) + Math.random() * 0.03;
+      const env = 0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, u * 1.12));
+      const f = 2600 + Math.random() * 3200;
+      this._noise(at, 0.05 + Math.random() * 0.085, f, 0.9 + Math.random() * 1.2, (0.05 + Math.random() * 0.075) * v * (0.5 + env), 'bandpass', f * (0.62 + Math.random() * 0.3));
+    }
+  },
+  /* v12: 나무가 찌지직 갈라지는 소리 (톱니 삐걱 + 크랙 연타) */
+  creak() {
+    if (!this.ok()) return; const t = this.ctx.currentTime;
+    this._creak(t, 0.42, 62, 118, 0.4, 6, 470);
+    this._creak(t + 0.16, 0.5, 84, 54, 0.28, 8, 620);
+    for (let i = 0; i < 5; i++) {
+      const at = t + 0.02 + i * 0.055 + Math.random() * 0.03;
+      this._noise(at, 0.035 + Math.random() * 0.03, 1300 + Math.random() * 1800, 2.6, 0.3 + Math.random() * 0.2, 'bandpass', 480 + Math.random() * 400);
+    }
+  },
+  /* v12: 나무 쓰러짐 시작 — 찢어짐(creak) → 공기를 가르는 하강음 → 나뭇잎 와르르 */
+  fall(dur) {
+    if (!this.ok()) return; const t = this.ctx.currentTime, d = dur || 0.78;
+    this.crunch();
+    this.creak();
+    this._wash(t + 0.06, d * 0.95, 1500, 170, 0.8, 0.26, 'bandpass', 0.45, 0.72);
+    this._tone(212, 'sine', t + 0.08, d * 0.9, 0.1, 58);
+    this.leavesRustle(0.95, d * 1.25, 0.1);
+  },
+  /* v12: 수레 바퀴 삐걱 (수레를 끌 때마다 가끔) */
+  cartCreak(v) {
+    if (!this.ok()) return; const t = this.ctx.currentTime;
+    const p = 0.88 + Math.random() * 0.28;
+    this._creak(t, 0.1 + Math.random() * 0.08, 500 * p, 760 * p, 0.35 * (v || 1), 9, 1150 * p);
+    this._noise(t, 0.05, 1400 * p, 3, 0.12 * (v || 1), 'bandpass', 900 * p);
+  },
+  /* 지속음 노드(수레 굴림·트럭 엔진)는 처음 필요할 때 한 번만 만든다 */
+  _initLoops() {
+    const c = this.ctx; if (!c) return null;
+    if (this._loops) return this._loops;
+    const nb = c.createBuffer(1, Math.floor(c.sampleRate * 2), c.sampleRate);
+    const nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const noiseSrc = () => { const s = c.createBufferSource(); s.buffer = nb; s.loop = true; return s; };
+    /* ---- 수레 굴러가는 소리: 덜컹거리는 LFO + 바퀴 축 저음 ---- */
+    const cg = c.createGain(); cg.gain.value = 0.0001; cg.connect(this.master);
+    const crN = noiseSrc();
+    const crF = c.createBiquadFilter(); crF.type = 'bandpass'; crF.frequency.value = 320; crF.Q.value = 0.9;
+    const crG = c.createGain(); crG.gain.value = 0.05;
+    crN.connect(crF); crF.connect(crG); crG.connect(cg);
+    const crR = noiseSrc();
+    const crRF = c.createBiquadFilter(); crRF.type = 'lowpass'; crRF.frequency.value = 160;
+    const crRG = c.createGain(); crRG.gain.value = 0.055;
+    crR.connect(crRF); crRF.connect(crRG); crRG.connect(cg);
+    const crL = c.createOscillator(); crL.type = 'sine'; crL.frequency.value = 7;
+    const crLG = c.createGain(); crLG.gain.value = 0.04;
+    crL.connect(crLG); crLG.connect(crG.gain); crLG.connect(crRG.gain);
+    const crT = c.createOscillator(); crT.type = 'triangle'; crT.frequency.value = 74;
+    const crTG = c.createGain(); crTG.gain.value = 0.03;
+    crT.connect(crTG); crTG.connect(cg);
+    crN.start(); crR.start(); crL.start(); crT.start();
+    /* ---- 픽업 트럭 엔진: 저음 럼블 + 배기 백색소음 + 점화 박동 ---- */
+    const eg = c.createGain(); eg.gain.value = 0.0001; eg.connect(this.master);
+    const e1 = c.createOscillator(); e1.type = 'sawtooth'; e1.frequency.value = 44;
+    const e1f = c.createBiquadFilter(); e1f.type = 'lowpass'; e1f.frequency.value = 210; e1f.Q.value = 1.6;
+    const e1g = c.createGain(); e1g.gain.value = 0.42;
+    e1.connect(e1f); e1f.connect(e1g); e1g.connect(eg);
+    const e2 = c.createOscillator(); e2.type = 'sine'; e2.frequency.value = 22;
+    const e2g = c.createGain(); e2g.gain.value = 0.36;
+    e2.connect(e2g); e2g.connect(eg);
+    const en = noiseSrc();
+    const enf = c.createBiquadFilter(); enf.type = 'lowpass'; enf.frequency.value = 120; enf.Q.value = 0.8;
+    const eng = c.createGain(); eng.gain.value = 0.5;
+    en.connect(enf); enf.connect(eng); eng.connect(eg);
+    const eL = c.createOscillator(); eL.type = 'sine'; eL.frequency.value = 9;
+    const eLG = c.createGain(); eLG.gain.value = 0.2;
+    eL.connect(eLG); eLG.connect(e1g.gain); eLG.connect(e2g.gain); eLG.connect(eng.gain);
+    e1.start(); e2.start(); en.start(); eL.start();
+    this._loops = {
+      cart: { g: cg, nf: crF, lfo: crL, thump: crT, on: false, nextCreak: 0 },
+      truck: { g: eg, osc1: e1, osc2: e2, flt: e1f, nf: enf, lfo: eL, on: false },
+    };
+    return this._loops;
+  },
+  /* v12: 수레 굴림 — rolling && !muted 일 때만 소리, 아니면 즉시 페이드아웃 */
+  setCartRoll(rolling, speed) {
+    if (!this.ctx) return;
+    const c = this.ctx, now = c.currentTime;
+    const on = !!rolling && !this.muted;
+    if (!on) {
+      if (this._loops && this._loops.cart && this._loops.cart.on) {
+        const C = this._loops.cart; C.on = false;
+        try { C.g.gain.cancelScheduledValues(now); C.g.gain.setTargetAtTime(0.0001, now, 0.035); } catch (e) {}
+      }
+      return;
+    }
+    const L = this._initLoops(); if (!L) return;
+    const C = L.cart;
+    const v = Math.max(0.25, Math.min(1, (speed || 0) / 4.2));
+    try {
+      if (!C.on) { C.on = true; C.g.gain.setValueAtTime(0.0001, now); C.nextCreak = now + 0.15; }
+      C.g.gain.setTargetAtTime(3.0 * v, now, 0.07);
+      C.lfo.frequency.setTargetAtTime(5.5 + 5.5 * v, now, 0.08);
+      C.nf.frequency.setTargetAtTime(270 + 210 * v, now, 0.08);
+      C.thump.frequency.setTargetAtTime(66 + 24 * v, now, 0.08);
+      if (now >= C.nextCreak) {
+        this.cartCreak(0.55 + 0.45 * v);
+        C.nextCreak = now + (0.45 + Math.random() * 0.75) / (0.55 + 0.65 * v);
+      }
+    } catch (e) {}
+  },
+  /* v12: 픽업 트럭 엔진 — 주행 중 저음 럼블, 속도·가속에 따라 피치·볼륨 상승, 내리거나 음소거면 페이드아웃 */
+  setTruckEngine(active, speed, throttle) {
+    if (!this.ctx) return;
+    const c = this.ctx, now = c.currentTime;
+    const on = !!active && !this.muted;
+    if (!on) {
+      if (this._loops && this._loops.truck && this._loops.truck.on) {
+        const T = this._loops.truck; T.on = false;
+        try { T.g.gain.cancelScheduledValues(now); T.g.gain.setTargetAtTime(0.0001, now, 0.09); } catch (e) {}
+      }
+      return;
+    }
+    const L = this._initLoops(); if (!L) return;
+    const T = L.truck;
+    const spd = Math.min(1, Math.abs(speed || 0) / 9);
+    const thr = Math.max(0, Math.min(1, throttle || 0));
+    const rev = Math.min(1, spd * 0.85 + thr * 0.25);
+    try {
+      if (!T.on) { T.on = true; T.g.gain.setValueAtTime(0.0001, now); }
+      const base = 44 + 46 * rev;
+      T.osc1.frequency.setTargetAtTime(base, now, 0.09);
+      T.osc2.frequency.setTargetAtTime(base * 0.5, now, 0.09);
+      T.lfo.frequency.setTargetAtTime(8.5 + 8.5 * rev, now, 0.12);
+      T.flt.frequency.setTargetAtTime(185 + 300 * rev + 60 * thr, now, 0.1);
+      T.nf.frequency.setTargetAtTime(110 + 200 * rev, now, 0.1);
+      T.g.gain.setTargetAtTime(0.135 + 0.153 * rev, now, 0.1);
+    } catch (e) {}
+  },
+  stopLoops() {
+    if (!this.ctx || !this._loops) return;
+    const now = this.ctx.currentTime;
+    try {
+      const C = this._loops.cart, T = this._loops.truck;
+      if (C) { C.on = false; C.g.gain.cancelScheduledValues(now); C.g.gain.setTargetAtTime(0.0001, now, 0.03); }
+      if (T) { T.on = false; T.g.gain.cancelScheduledValues(now); T.g.gain.setTargetAtTime(0.0001, now, 0.05); }
+    } catch (e) {}
+  },
+  debugInfo() {
+    const L = this._loops || {};
+    return {
+      ctx: !!this.ctx, state: this.ctx ? this.ctx.state : 'none', muted: this.muted,
+      cartOn: !!(L.cart && L.cart.on), truckOn: !!(L.truck && L.truck.on),
+      cartGain: L.cart ? +L.cart.g.gain.value.toFixed(4) : 0, truckGain: L.truck ? +L.truck.g.gain.value.toFixed(4) : 0,
+      grunts: this.gruntCount || 0, hasSaw: !!this.saw,
+    };
   },
 };
 
@@ -4799,7 +5105,7 @@ function syncBgm() {
 function toggleSound() {
   state.muted = !state.muted;
   Sfx.muted = state.muted;
-  if (state.muted) Sfx.stopSaw();
+  if (state.muted) { Sfx.stopSaw(); Sfx.stopLoops(); }
   syncBgm();
   updateSoundBtn(); saveDirty = true;
   if (!state.muted) Sfx.click();
@@ -5025,7 +5331,8 @@ function refreshWorldFromState() {
   if (!g) { p.x = 1.5; p.z = 9.5; p.yaw = 0; p.pitch = -0.05; g = groundAt(p.x, p.z) || { y: ISLANDS[0].H }; }
   p.gy = g.y;
   p.pitch = clamp(p.pitch, -1.2, 1.18);
-  p.moveLen = 0; p.walkPhase = 0;
+  p.moveLen = 0; p.walkPhase = 0; p.speed = 0;
+  lastStepIdx = -999;
   setViewTool(state.tool);
   carryVis = 0; carryShown = 0; carryStackPulse = 0;
   vmCarryGroup.visible = false; vmRoot.visible = !state.vmHidden;
@@ -5036,6 +5343,7 @@ function refreshWorldFromState() {
   swing.active = false; swing.t = 0; swing.hitDone = false; swing.seq = 0; swing.side = 0;
   hitStop = 0;
   state.sawActive = false; Sfx.stopSaw();
+  Sfx.stopLoops();
 }
 function applyLoad(d) {
   resetState();
@@ -5488,6 +5796,7 @@ function updatePlayer(dt, t) {
   const mag = Math.min(1, len);
   if (len > 1) { f /= len; s /= len; }
   p.moveLen = lerp(p.moveLen, mag, 1 - Math.exp(-12 * dt));
+  const px0 = p.x, pz0 = p.z;
   if (mag > 0.04) {
     const sp = moveSpeed();
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
@@ -5509,8 +5818,18 @@ function updatePlayer(dt, t) {
     }
     p.walkPhase += dt * sp * 1.9;
   }
+  /* v12: 실제로 이동한 속도 — 발소리·수레 굴림음의 기준 */
+  p.speed = dt > 0 ? Math.hypot(p.x - px0, p.z - pz0) / dt : 0;
   const gr = groundAt(p.x, p.z);
   if (gr) p.gy = lerp(p.gy, gr.y, 1 - Math.exp(-15 * dt));
+  /* v12: 걷는 소리 — 왼발/오른발 번갈아, 땅 위를 실제로 걸을 때만 (운전 중에는 updatePlayer가 안 불린다) */
+  if (p.speed > 0.45 && gr) {
+    const stepIdx = Math.floor(p.walkPhase / Math.PI);
+    if (stepIdx !== lastStepIdx) {
+      lastStepIdx = stepIdx;
+      Sfx.step(stepIdx & 1, clamp(0.55 + 0.45 * p.moveLen, 0, 1), !!gr.onBridge);
+    }
+  }
   swing.kick = Math.max(0, swing.kick - dt * 7);
   const bob = Math.sin(p.walkPhase) * 0.035 * p.moveLen;
   camera.position.set(p.x, p.gy + 1.7 + bob, p.z);
@@ -5526,6 +5845,7 @@ function idleCamera() {
 
 /* ---------- 벌목 ---------- */
 let sawTick = 0;
+let lastStepIdx = -999;   /* v12: 발걸음 반주기(π) 경계를 넘을 때마다 한 걸음 소리 */
 function findTargetTree() {
   if (state.driving) return null;
   const p = state.player;
@@ -5616,7 +5936,8 @@ function applyTreeDamage(t, dmg) {
       (i & 1) ? 0xffe6b0 : 0xd9b271, 0.45 + Math.random() * 0.5, 3.4, 0.9);
   }
   const pitch = 0.85 + 0.55 * frac;
-  if (state.tool === 4) Sfx.thwack(pitch, 0.42); else Sfx.thwack(pitch, 1);
+  if (state.tool === 4) Sfx.thwack(pitch, 0.42, frac);
+  else { Sfx.thwack(pitch, 1, frac); Sfx.maybeGrunt('chop'); }
   if (t.hp <= 0) fellTree(t);
 }
 function fellTree(t) {
@@ -5628,7 +5949,8 @@ function fellTree(t) {
   const fx = t.x + nx * cfg.r * t.scale, fz = t.z + nz * cfg.r * t.scale, fy = t.y + cfg.y * t.scale;
   spawnChips(fx, fy, fz, 18, nx, nz, 1.5);
   spawnShavings(fx, fy, fz, 8, nx, nz, 1.45);
-  Sfx.crunch();
+  /* v12: 찌지직 갈라짐 + 하강 바람 + 나뭇잎 와르르 (쓰러지는 0.78초에 맞춤) */
+  Sfx.fall(0.78);
   if (targetTree === t) targetTree = null;
   swing.kick = 1;
 }
@@ -5660,6 +5982,7 @@ function updateTrees(dt) {
         writeTreeShadow(tr);
         markFelled(tr.id); saveDirty = true;
         Sfx.thud();
+        Sfx.leavesRustle(0.6, 0.6, 0.03);   /* v12: 땅에 닿은 뒤 잎사귀 바스락 잔향 */
         spawnChips(tr.x + (tr.fallDir ? tr.fallDir[0] * 1.4 : 0), tr.y + 0.6, tr.z + (tr.fallDir ? tr.fallDir[1] * 1.4 : 0), 12, 0, 1, 0);
         spawnLogsFor(tr);
         saveGame();   /* v12: 나무가 쓰러져 통나무가 떨어지면 바로 저장 */
@@ -5802,6 +6125,7 @@ function pickUpNearby() {
     pk.sx = pk.x; pk.sy = pk.y; pk.sz = pk.z;
   }
   Sfx.toss();
+  Sfx.maybeGrunt('lift');   /* v12: 통나무 들 때 가끔 숨소리 */
   updateActionPrompt();
   return n;
 }
@@ -5827,7 +6151,7 @@ function placeCarried() {
   const fromHand = Math.min(state.carried, placed);
   state.carried -= fromHand;
   if (placed > fromHand && state.carry === 1) state.jigeLogs = Math.max(0, (state.jigeLogs || 0) - (placed - fromHand));
-  Sfx.toss(); bumpCarryStack();
+  Sfx.toss(true); bumpCarryStack();
   updateHud(); saveDirty = true; updateActionPrompt();
   return placed;
 }
@@ -6375,7 +6699,18 @@ function updateDriving(dt, t) {
   camera.rotation.x = p.pitch;
   camera.rotation.y = p.yaw;
   camera.rotation.z = (state.driveSteer || 0) * 0.014 * Math.min(1, Math.abs(spdNow) / 5);
-  p.walkPhase = 0; p.moveLen = 0;
+  p.walkPhase = 0; p.moveLen = 0; p.speed = 0;
+}
+
+/* v12: 지속음(수레 굴림·트럭 엔진)과 걷기 상태를 매 프레임 Sfx에 반영 */
+function updateSfxLoops() {
+  const p = state.player;
+  const playing = state.mode === 'play' && !state.shopOpen;
+  const cartRolling = !!(playing && !state.driving && state.cartPulling && state.carry >= 2 && state.carry < 5 && vehicleVis > 0.45 && (p.speed || 0) > 0.55);
+  Sfx.setCartRoll(cartRolling, p.speed || 0);
+  const driving = !!(playing && state.driving && state.carry === 5);
+  const thr = driving ? clamp((keys.w ? 1 : 0) + Math.max(0, -joyVec.y), 0, 1) : 0;
+  Sfx.setTruckEngine(driving, state.driveSpeed || 0, thr);
 }
 
 /* ---------- 메인 업데이트 ---------- */
@@ -6426,6 +6761,7 @@ function update(dt, t) {
   updateArrow(t);
   updateGoldenSpecks(t);
   updateParticles(dt);
+  updateSfxLoops();
   hudAcc += dt;
   if (hudAcc > 0.12) { hudAcc = 0; updateHud(); updateHint(); updateActionPrompt(); }
   if (state.mode === 'play') {
@@ -6669,6 +7005,7 @@ window.ISLAND_LUMBER = {
   setRotate(v) { if (!!v !== state.rotated) toggleRotate(); return state.rotated; },
   toggleRotate,
   toggleSound,
+  sfxInfo() { return Sfx.debugInfo(); },
   groundAt(x, z) { const g = groundAt(x, z); return g ? { y: g.y, island: g.island, onBridge: g.onBridge } : null; },
   activePad() { const s = activeStage(); return s ? { name: s.name, x: s.x, y: s.y, z: s.z, need: s.need, deposited: state.deposited } : null; },
   clearSave,
