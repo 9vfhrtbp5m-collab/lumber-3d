@@ -78,7 +78,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
   display:none; flex-direction:column; gap:5px; pointer-events:auto; z-index:26; }
 #stage.playing #cheatBar.enabled{ display:flex; }
 .cbtn{ height:30px; padding:0 10px; border-radius:9px; background:rgba(40, 26, 12, 0.78); border:1px solid rgba(255,215,94,.55);
-  color:#fff2cc; font-size:11px; font-weight:800; white-space:nowrap; text-align:left; cursor:pointer; }
+  color:#fff2cc; font-size:11px; font-weight:800; white-space:nowrap; text-align:left; cursor:inherit; }
 .cbtn:active{ transform:scale(.96); }
 .cbtn.on{ background:rgba(255,211,92,.92); color:#2a1d06; border-color:#fff8dc; }
 
@@ -277,9 +277,9 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
       <button id="btnRot" class="hbtn hidden" type="button">가로</button>
     </div>
     <div id="cheatBar">
-      <button id="btnCheatMoney" class="cbtn" type="button">돈 +10,000</button>
-      <button id="btnCheatOneLog" class="cbtn" type="button">1개 완성 OFF</button>
-      <button id="btnCheatOneHit" class="cbtn" type="button">한 방 컷 OFF</button>
+      <button id="btnCheatMoney" class="cbtn" type="button">[1] 돈 +10,000</button>
+      <button id="btnCheatOneLog" class="cbtn" type="button">[2] 1개 완성 OFF</button>
+      <button id="btnCheatOneHit" class="cbtn" type="button">[3] 한 방 컷 OFF</button>
     </div>
   </div>
 
@@ -5228,6 +5228,14 @@ window.addEventListener('keydown', (e) => {
   } else if (c === 'Escape') {
     if (confirmNewOpen) closeConfirmNew();
     else if (state.shopOpen) closeShop();
+  } else if (!e.repeat && cheatMode && state.mode === 'play' && !state.shopOpen) {
+    if (c === 'Digit1' || c === 'Numpad1' || e.key === '1') {
+      const b = document.getElementById('btnCheatMoney'); if (b) b.click();
+    } else if (c === 'Digit2' || c === 'Numpad2' || e.key === '2') {
+      const b = document.getElementById('btnCheatOneLog'); if (b) b.click();
+    } else if (c === 'Digit3' || c === 'Numpad3' || e.key === '3') {
+      const b = document.getElementById('btnCheatOneHit'); if (b) b.click();
+    }
   }
 });
 window.addEventListener('keyup', (e) => {
@@ -6796,8 +6804,8 @@ function boot() {
     const bHit = document.getElementById('btnCheatOneHit');
     function syncCheatBtns() {
       bar.classList.toggle('enabled', cheatMode);
-      if (bLog) { bLog.textContent = '1개 완성 ' + (cheatOneLog ? 'ON' : 'OFF'); bLog.classList.toggle('on', cheatOneLog); }
-      if (bHit) { bHit.textContent = '한 방 컷 ' + (cheatOneHit ? 'ON' : 'OFF'); bHit.classList.toggle('on', cheatOneHit); }
+      if (bLog) { bLog.textContent = '[2] 1개 완성 ' + (cheatOneLog ? 'ON' : 'OFF'); bLog.classList.toggle('on', cheatOneLog); }
+      if (bHit) { bHit.textContent = '[3] 한 방 컷 ' + (cheatOneHit ? 'ON' : 'OFF'); bHit.classList.toggle('on', cheatOneHit); }
     }
     window.__setCheatMode = (on) => {
       cheatMode = !!on;
