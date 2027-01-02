@@ -124,8 +124,12 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 #actPill.truckExit{ border-color:rgba(255,176,120,.9); }
 #actPill.truckExit .txt{ color:#fff0df; }
 #stage.short #actPill{ bottom:calc(78px + env(safe-area-inset-bottom)); }
-#stage.touch #actPill{ bottom:calc(186px + env(safe-area-inset-bottom)); }
-#stage.touch.short #actPill{ bottom:calc(160px + env(safe-area-inset-bottom)); }
+#stage.touch #actPill{ bottom:calc(214px + env(safe-area-inset-bottom)); }
+#stage.touch.cartui #actPill{ bottom:calc(312px + env(safe-area-inset-bottom)); }
+#stage.touch.narrow #actPill{ bottom:calc(206px + env(safe-area-inset-bottom)); }
+#stage.touch.narrow.cartui #actPill{ bottom:calc(298px + env(safe-area-inset-bottom)); }
+#stage.touch.short #actPill{ bottom:calc(126px + env(safe-area-inset-bottom)); }
+#stage.touch.short.cartui #actPill{ bottom:calc(126px + env(safe-area-inset-bottom)); }
 #toast{ position:absolute; left:50%; top:22%; transform:translate(-50%,-8px); padding:10px 20px; border-radius:14px;
   background:rgba(38,28,12,.88); border:1px solid rgba(255,220,130,.55); color:#fff3cf; font-size:15px; font-weight:800;
   opacity:0; transition:opacity .25s, transform .25s; z-index:45; pointer-events:none; white-space:nowrap; max-width:92%; overflow:hidden; text-overflow:ellipsis;
@@ -142,24 +146,33 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 #tRight{ position:absolute; right:max(18px, env(safe-area-inset-right)); bottom:max(24px, env(safe-area-inset-bottom)); display:flex; align-items:flex-end; gap:12px; pointer-events:none; }
 .tbtn{ pointer-events:auto; touch-action:none; border-radius:50%; font-weight:900; color:#2a1d06; display:flex; align-items:center; justify-content:center;
   box-shadow:0 6px 16px rgba(30,20,5,.35), inset 0 2px 0 rgba(255,255,255,.45); }
-.tbtn.main{ width:92px; height:92px; font-size:19px; background:linear-gradient(180deg,#ffe08a,#f5b53e); border:2px solid #fff3c4; }
-.tbtn.soft{ width:68px; height:68px; font-size:15px; background:rgba(255,248,232,.88); border:2px solid rgba(255,255,255,.72); }
+.tbtn.main{ width:108px; height:108px; font-size:22px; background:linear-gradient(180deg,#ffe08a,#f5b53e); border:2px solid #fff3c4; }
+.tbtn.soft{ width:84px; height:84px; font-size:17px; background:rgba(255,248,232,.88); border:2px solid rgba(255,255,255,.72); }
 .tbtn:active{ transform:scale(.94); filter:brightness(1.06); }
 .tbtn.soft.ready{ box-shadow:0 0 0 3px rgba(255,220,120,.6), 0 6px 16px rgba(30,20,5,.35); }
-/* v10: 오른쪽 버튼 두 칸(줍기·놓기 / 내려놓기) + 베기 */
-#tStack{ display:flex; flex-direction:column; gap:10px; align-items:center; pointer-events:none; }
-.tbtn.soft.small{ font-size:12.5px; letter-spacing:-0.05em; }
+/* v10: 오른쪽 버튼 두 칸(줍기·놓기 / 내려놓기) + 베기 — v12: 전체 버튼 확대 + 수레 끌기/놓기 전용 버튼 */
+#tStack{ display:flex; flex-direction:column; gap:12px; align-items:center; pointer-events:none; }
+.tbtn.soft.small{ font-size:14px; letter-spacing:-0.05em; }
 .tbtn.soft.off{ opacity:.4; filter:grayscale(.55); }
 .tbtn.soft.hot{ box-shadow:0 0 0 3px rgba(150,224,255,.62), 0 6px 16px rgba(30,20,5,.35); }
+/* v12: 수레 끌기/놓기 전용 버튼 (수레 Tier 2~4 보유 · 운전 중 아닐 때만 표시) */
+.tbtn.soft.cart{ width:84px; height:84px; font-size:14px; letter-spacing:-0.06em; line-height:1.05; color:#3a2306;
+  background:linear-gradient(180deg,#ffe7bf,#f3a652); border-color:#fff0d0; }
+#btnCartPull.hot, #btnCartPull.ready{ box-shadow:0 0 0 3px rgba(255,184,96,.78), 0 6px 16px rgba(30,20,5,.35); }
+#stage.narrow #tRight{ gap:10px; right:max(14px, env(safe-area-inset-right)); }
+#stage.narrow #tStack{ gap:10px; }
+#stage.narrow .tbtn.main{ width:104px; height:104px; font-size:21px; }
+#stage.narrow .tbtn.soft{ width:80px; height:80px; font-size:16px; }
+#stage.narrow .tbtn.soft.cart{ width:80px; height:80px; font-size:13.5px; }
+#stage.narrow .tbtn.soft.small{ font-size:13.5px; }
 #stage.short #joy{ width:104px; height:104px; bottom:max(14px, env(safe-area-inset-bottom)); }
 #stage.short #joyKnob{ width:46px; height:46px; }
-#stage.short #tRight{ bottom:max(14px, env(safe-area-inset-bottom)); }
-#stage.short .tbtn.main{ width:82px; height:82px; font-size:17px; }
-#stage.short .tbtn.soft{ width:62px; height:62px; font-size:14px; }
-#stage.short .tbtn.soft.small{ font-size:11.5px; }
-#stage.short #tStack{ gap:8px; }
-#stage.narrow #tRight{ gap:8px; right:max(12px, env(safe-area-inset-right)); }
-#stage.narrow #tStack{ gap:8px; }
+#stage.short #tRight{ bottom:max(14px, env(safe-area-inset-bottom)); gap:10px; }
+#stage.short #tStack{ flex-direction:row; align-items:flex-end; gap:9px; }
+#stage.short .tbtn.main{ width:98px; height:98px; font-size:20px; }
+#stage.short .tbtn.soft{ width:76px; height:76px; font-size:15.5px; }
+#stage.short .tbtn.soft.cart{ width:76px; height:76px; font-size:13px; }
+#stage.short .tbtn.soft.small{ font-size:13px; }
 
 /* ---------- Title ---------- */
 #title{ position:absolute; inset:0; z-index:40; display:flex; align-items:flex-start; justify-content:flex-start; pointer-events:auto; touch-action:manipulation;
@@ -292,6 +305,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
     <div id="joy"><div id="joyKnob"></div></div>
     <div id="tRight">
       <div id="tStack">
+        <button id="btnCartPull" class="tbtn soft cart hidden" type="button">수레 끌기</button>
         <button id="btnPut" class="tbtn soft" type="button">줍기</button>
         <button id="btnDrop" class="tbtn soft small off" type="button">내려놓기</button>
       </div>
@@ -311,8 +325,8 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
       </div>
       <div id="saveSummary"></div>
       <div id="titleTips">
-        <div class="tip-desk">WASD 이동 · 마우스로 둘러보기 · 클릭/Space 베기 · E 줍기/놓기·수레 끌기/놓기·적재함 넣기/꺼내기·트럭 탑승/하차 · Q 한 개 내려놓기 · B 상점 · M 소리 · F 전체화면</div>
-        <div class="tip-touch">왼쪽 스틱 이동 · 화면 드래그로 둘러보기 · 베기 / 줍기·끌기·넣기·탑승 버튼 / 내려놓기 버튼</div>
+        <div class="tip-desk">WASD 이동 · 마우스로 둘러보기 · 클릭/Space 베기 · E 줍기·놓기·수레 넣기/꺼내기·트럭 탑승/하차 · F 수레 끌기/놓기(빈손) · Q 한 개 내려놓기 · B 상점 · M 소리 · V 전체화면</div>
+        <div class="tip-touch">왼쪽 스틱 이동 · 화면 드래그로 둘러보기 · 베기 / 줍기·넣기·탑승 버튼 / 수레 끌기·놓기·내려놓기 버튼</div>
         <div>숲길 이정표 &amp; 쉼터 → 통나무 징검다리 → … → 천공의 누각, 10단계 대건설! 손에 드는 개수는 [힘] 업그레이드(기본 3 → 최대 10), 수레·트럭은 적재함 용량(지게 +3 → 12 → 20 → 32 → 50). 손에 든 건 적재함 E로 1개씩 넣고, 빈손이면 들 수 있는 만큼 한 번에 꺼내기 · 픽업 트럭은 운전석 E로 올라타 직접 운전!</div>
       </div>
     </div>
@@ -473,23 +487,25 @@ const CLEARINGS = [
   { i: 2, x: 0, z: -108.5, r: 5.0 },    // 출렁다리 도착
   { i: 2, x: -24, z: -140, r: 10.0 },   // 7단계 풍차 제재소
   { i: 2, x: 22, z: -140, r: 13.2 },    // 8단계 기차역
-  { i: 2, x: 0, z: -180, r: 7.0 },      // 9단계 롤러코스터 건설 패드
+  { i: 2, x: 0, z: -138, r: 7.0 },      // 9단계 롤러코스터 건설 패드 (v12: 섬3 중심부·천공의 누각 앞)
   { i: 2, x: 0, z: -152, r: 9.8 },      // 10단계 누각
 ];
 
 /* v12 10단계: need 합 2,336 / reward 합 60,000 (1단계=이정표&쉼터 → 2단계=통나무 징검다리)
-   섬1 공급 40 ≥ 20+18=38 (+2) · 섬1+2 353 ≥ 346 (+7) · 전체 2,353 ≥ 2,336 (+17) */
+   섬1 공급 40 ≥ 20+18=38 (+2) · 섬1+2 353 ≥ 346 (+7) · 전체 2,353 ≥ 2,336 (+17)
+   v12 보상 커브: 1→2→3→4→5→6→7→8→9단계 누적 60/200/500/1,300/3,000/6,500/14,000/26,000/60,000원
+   → 8단계(나무 롤러코스터) 완료 시 누적 60,000원 = 상점 올 풀강 총액, 9단계(천공의 누각)는 엔딩 보상 0원 */
 const STAGES = [
-  { name: '숲길 이정표 & 쉼터',  need: 20,   reward: 40,    x: -8.5, z: 2.5,    island: 0, rotY: 1.85 },
-  { name: '통나무 징검다리',     need: 18,   reward: 100,   x: 0,    z: -16.5,  island: 0, rotY: 0 },
-  { name: '산속 작은 정자',      need: 28,   reward: 220,   x: -13,  z: -57,    island: 1, rotY: 2.06 },
-  { name: '거대 물레방아',       need: 52,   reward: 440,   x: 19,   z: -71,    island: 1, rotY: -1.218 },
-  { name: '목조 감시탑',         need: 88,   reward: 900,   x: -13,  z: -83,    island: 1, rotY: 0.6 },
-  { name: '산악 출렁다리',       need: 140,  reward: 1800,  x: 0,    z: -91,    island: 1, rotY: 0 },
-  { name: '풍차 제재소',         need: 190,  reward: 3500,  x: -24,  z: -140,   island: 2, rotY: 2.034 },
-  { name: '숲속 기차역',         need: 300,  reward: 7000,  x: 22,   z: -140,   island: 2, rotY: -2.07 },
-  { name: '나무 롤러코스터',     need: 500,  reward: 14000, x: 0,    z: -180,   island: 2, rotY: 0 },
-  { name: '천공의 누각',         need: 1000, reward: 32000, x: 0,    z: -152,   island: 2, rotY: 0.785 },
+  { name: '숲길 이정표 & 쉼터',  need: 20,   reward: 60,    x: -8.5, z: 2.5,    island: 0, rotY: 1.85 },
+  { name: '통나무 징검다리',     need: 18,   reward: 140,   x: 0,    z: -16.5,  island: 0, rotY: 0 },
+  { name: '산속 작은 정자',      need: 28,   reward: 300,   x: -13,  z: -57,    island: 1, rotY: 2.06 },
+  { name: '거대 물레방아',       need: 52,   reward: 800,   x: 19,   z: -71,    island: 1, rotY: -1.218 },
+  { name: '목조 감시탑',         need: 88,   reward: 1700,  x: -13,  z: -83,    island: 1, rotY: 0.6 },
+  { name: '산악 출렁다리',       need: 140,  reward: 3500,  x: 0,    z: -91,    island: 1, rotY: 0 },
+  { name: '풍차 제재소',         need: 190,  reward: 7500,  x: -24,  z: -140,   island: 2, rotY: 2.034 },
+  { name: '숲속 기차역',         need: 300,  reward: 12000, x: 22,   z: -140,   island: 2, rotY: -2.07 },
+  { name: '나무 롤러코스터',     need: 500,  reward: 34000, x: 0,    z: -138,   island: 2, rotY: 0 },
+  { name: '천공의 누각',         need: 1000, reward: 0,     x: 0,    z: -152,   island: 2, rotY: 0.785 },
 ];
 
 /* v12: 손 용량(handCap)은 오직 [힘] 업그레이드로만 늘어난다 — 수레/트럭 적재함과 분리 */
@@ -519,9 +535,9 @@ const SHOP = {
   carry: { title: '운반', sub: '수레·트럭 적재함 용량 — 손 개수는 [힘]으로! 손에 든 건 E로 1개씩 넣고, 빈손이면 가득 꺼내기', total: 15000, items: [
     { name: '맨손',        cost: 0,    desc: '두 손에 들고 다님 · 손 개수는 [힘] (기본 3개)' },
     { name: '나무 지게',   cost: 120,  desc: '등에 3개 추가 적재 · 기본 손 3개와 합쳐 총 6개' },
-    { name: '나무 손수레', cost: 500,  desc: '적재함 12개 · F 끌기/놓기 · E 넣기(1개)/꺼내기(가득)' },
-    { name: '철제 카트',   cost: 1600, desc: '적재함 20개 · F 끌기/놓기 · E 넣기(1개)/꺼내기(가득)' },
-    { name: '대형 수레',   cost: 3800, desc: '적재함 32개 · 커다란 4바퀴 마차 · F 끌기/놓기 · E 넣기/꺼내기' },
+    { name: '나무 손수레', cost: 500,  desc: '적재함 12개 · 빈손 F 끌기/놓기 · E 넣기(1개)/꺼내기(가득)' },
+    { name: '철제 카트',   cost: 1600, desc: '적재함 20개 · 빈손 F 끌기/놓기 · E 넣기(1개)/꺼내기(가득)' },
+    { name: '대형 수레',   cost: 3800, desc: '적재함 32개 · 커다란 4바퀴 마차 · 빈손 F 끌기/놓기 · E 넣기/꺼내기' },
     { name: '픽업 트럭',   cost: 8980, desc: '짐칸 50개 · 운전석 E 탑승해 직접 운전! · 짐칸 E 넣기/꺼내기' },
   ] },
   str: { title: '힘', sub: '손으로 한 번에 드는 통나무 개수 증가 (공격력과는 무관)', total: 12500, costs: [100, 400, 1500, 4000, 6500] },
@@ -4114,7 +4130,7 @@ function updateCarryStack(dt, t) {
   const isJige = state.carry === 1;
   const n = Math.min(state.carried, 10);
   const busy = axeInUse();
-  const hidden = !!state.vmHidden || !!state.driving;
+  const hidden = !!state.vmHidden || !!state.driving || !!state.cartPulling;   /* v12: 수레 끌기 중엔 손·도끼 뷰모델 숨김 */
   /* v12: 어떤 운반 장비를 사도 두 손은 그대로 — 손에 든 통나무(n)는 항상 두 팔에 보인다 (지게는 등에 따로) */
   const wantShow = state.mode !== 'title' && !hidden && ((n > 0 && !busy) || isJige);
   if (n > 0 && busy) {
@@ -4760,13 +4776,15 @@ function updateCarrier(dt, t) {
   vSetCargo(v, shown);
   /* 상호작용 표시 링 + 손잡이 그립 발광 펄스 */
   const pr = computePrompt();
+  const ppull = cartPullPrompt();
   const pk = pr ? pr.kind : '';
+  const pkPull = ppull ? ppull.kind : '';
   const pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
   const near = Math.hypot(p.x - baseX, p.z - baseZ);
   const showRings = state.mode === 'play' && !state.shopOpen && vehicleVis > 0.85;
   if (v.handleRing) {
     v.handleRing.visible = showRings;
-    const hot = pk === 'cartPull' || pk === 'cartPark' || pk === 'truckDrive';
+    const hot = pkPull === 'cartPull' || pkPull === 'cartPark' || pk === 'truckDrive';
     v.handleRing.material.opacity = hot ? (0.72 + 0.22 * pulse) : (near < 5.0 ? (0.30 + 0.12 * pulse) : 0.0);
     const hs = hot ? 1.08 + 0.08 * pulse : 1.0;
     v.handleRing.scale.set(hs, hs, 1);
@@ -4778,7 +4796,7 @@ function updateCarrier(dt, t) {
     const bs = hot ? 1.06 + 0.06 * pulse : 1.0;
     v.bedRing.scale.set(bs, bs, 1);
   }
-  if (v.gripMats) for (let i = 0; i < v.gripMats.length; i++) v.gripMats[i].emissiveIntensity = (pk === 'cartPull' || pk === 'cartPark' || pk === 'truckDrive') ? (0.55 + 0.45 * pulse) : 0.32;
+  if (v.gripMats) for (let i = 0; i < v.gripMats.length; i++) v.gripMats[i].emissiveIntensity = (pkPull === 'cartPull' || pkPull === 'cartPark' || pk === 'truckDrive') ? (0.55 + 0.45 * pulse) : 0.32;
 }
 
 /* 스윙 상태 (05 로직과 공유) · v7: 좌우 교대(대각 내려치기 ↔ 낮은 수평 베기) */
@@ -4888,7 +4906,7 @@ const ui = {
   title: $('title'), ending: $('ending'), endingStats: $('endingStats'), saveSummary: $('saveSummary'),
   btnContinue: $('btnContinue'), btnNew: $('btnNew'), btnRotTitle: $('btnRotTitle'), btnRot: $('btnRot'),
   btnShop: $('btnShop'), btnSound: $('btnSound'), btnShopClose: $('btnShopClose'), btnEndNew: $('btnEndNew'), btnEndStay: $('btnEndStay'),
-  btnChop: $('btnChop'), btnPut: $('btnPut'), btnDrop: $('btnDrop'), joy: $('joy'), joyKnob: $('joyKnob'),
+  btnChop: $('btnChop'), btnPut: $('btnPut'), btnDrop: $('btnDrop'), btnCartPull: $('btnCartPull'), joy: $('joy'), joyKnob: $('joyKnob'),
   actPill: $('actPill'), actKey: $('actKey'), actTxt: $('actTxt'),
   confirmNew: $('confirmNew'), btnConfirmCancel: $('btnConfirmCancel'), btnConfirmNew: $('btnConfirmNew'),
 };
@@ -4925,38 +4943,53 @@ function updateHud() {
     ui.objStage.textContent = '완성';
     ui.objName.textContent = '모든 건설 완료!';
     ui.objCount.textContent = '';
-    ui.objReward.textContent = '총 60,000원';
+    ui.objReward.textContent = '총 ' + fmtNum(STAGES.reduce((a, s) => a + s.reward, 0)) + '원';
     ui.objFill.style.width = '100%';
   }
 }
 function updateActionPrompt() {
-  const pr = computePrompt();
-  if (pr) {
-    ui.actKey.textContent = state.touch ? pr.btn : ((pr.kind === 'cartPull' || pr.kind === 'cartPark') ? 'F' : 'E');
-    ui.actTxt.textContent = pr.txt;
+  const pr = computePrompt();      /* E · 줍기/놓기/넣기/꺼내기/탑승/내리기 */
+  const pp = cartPullPrompt();     /* F · 수레 끌기/놓기 (E와 완전 분리) */
+  const pill = pr || pp;
+  if (pill) {
+    ui.actKey.textContent = state.touch ? pill.btn : ((pill.kind === 'cartPull' || pill.kind === 'cartPark') ? 'F' : 'E');
+    ui.actTxt.textContent = pill.txt;
     ui.actPill.classList.add('show');
     ui.actPill.classList.remove('pick', 'place', 'cartPull', 'cartPark', 'cartPut', 'cartTake', 'truckDrive', 'truckExit');
-    ui.actPill.classList.add(pr.kind);
+    ui.actPill.classList.add(pill.kind);
   } else {
     ui.actPill.classList.remove('show', 'pick', 'place', 'cartPull', 'cartPark', 'cartPut', 'cartTake', 'truckDrive', 'truckExit');
   }
-  /* 터치 보조 버튼 라벨: 지금 할 수 있는 동작에 따라 줍기 / 놓기 / 끌기 / 넣기 / 꺼내기 / 탑승 / 내리기 */
+  /* 터치 보조 버튼(E / 넣기·꺼내기·줍기·놓기·탑승·내리기) — 끌기/놓기는 별도 버튼 담당 */
   if (ui.btnPut) {
     const lbl = pr ? pr.btn : '줍기';
     if (ui.btnPut.textContent !== lbl) ui.btnPut.textContent = lbl;
     ui.btnPut.classList.toggle('ready', !!pr);
   }
+  /* v12: 수레 끌기/놓기 전용 버튼 — 수레(Tier 2~4) 보유 · 운전 중 아닐 때만 표시, 근처거나 끌고 있을 때 활성화 */
+  if (ui.btnCartPull) {
+    const show = state.mode === 'play' && !state.shopOpen && !state.driving && state.carry >= 2 && state.carry < 5;
+    ui.btnCartPull.classList.toggle('hidden', !show);
+    if (show) {
+      const lbl2 = state.cartPulling ? '수레 놓기' : '수레 끌기';
+      if (ui.btnCartPull.textContent !== lbl2) ui.btnCartPull.textContent = lbl2;
+      ui.btnCartPull.classList.toggle('off', !pp);
+      ui.btnCartPull.classList.toggle('hot', !!pp);
+      ui.btnCartPull.classList.toggle('ready', !!pp);
+    }
+  }
+  if (stageEl) stageEl.classList.toggle('cartui', !!(ui.btnCartPull && !ui.btnCartPull.classList.contains('hidden')));
   /* v10: 내려놓기 버튼 — 손이나 지게에 통나무가 있을 때만 밝게 활성화 */
   if (ui.btnDrop) {
     const can = handTotal() > 0 && state.mode === 'play' && !state.shopOpen && !state.driving;
     ui.btnDrop.classList.toggle('off', !can);
     ui.btnDrop.classList.toggle('hot', can);
   }
-  return pr;
+  return pill;
 }
 function updateHint() {
   let msg = '';
-  if (state.mode === 'play' && !state.shopOpen && !state.driving) {
+  if (state.mode === 'play' && !state.shopOpen && !state.driving && !state.cartPulling) {
     const s = activeStage();
     const pr = computePrompt();
     if (pr) msg = '';
@@ -5046,7 +5079,7 @@ function attemptBuy(sec, idx) {
   else if (sec === 'str') state.str = idx;
   else if (sec === 'spd') state.spd = idx;
   Sfx.buy();
-  if (cartBought) toast(label + ' 구매 완료! · ' + (idx === 5 ? '운전석 E 탑승해 직접 운전!' : 'F 끌기/놓기 · E 넣기/꺼내기'), 3400);
+  if (cartBought) toast(label + ' 구매 완료! · ' + (idx === 5 ? '운전석 E 탑승해 직접 운전!' : '빈손으로 F 끌기/놓기 · E 넣기/꺼내기'), 3400);
   else toast(label + ' 구매 완료!');
   if (state.shopOpen) renderShop();
   updateHud(); saveGame();
@@ -5648,7 +5681,7 @@ window.addEventListener('blur', () => { releaseHeldInput(); });
 let lastCanvasDownAt = -1e9;
 function canvasMouseChop(e) {
   /* v7: 왼쪽 클릭은 터치 드래그에 절대 먹히지 않고 바로 베기/줍기 */
-  if (state.driving) return;
+  if (state.driving || state.cartPulling) return;   /* v12: 수레 끄는 중엔 클릭(베기/줍기) 무시 */
   Sfx.ensure();
   mouseDown = true; mouseMoved = 0;
   const pt = toStage(e.clientX, e.clientY);
@@ -5807,6 +5840,7 @@ function bindHold(el, downFn, upFn) {
 bindHold(ui.btnChop, () => { if (state.mode === 'play' && !state.shopOpen) { chopHeld = true; startChop(); } }, () => { chopHeld = false; });
 bindHold(ui.btnPut, () => { if (state.mode === 'play' && !state.shopOpen) doContextAction(); }, () => {});
 bindHold(ui.btnDrop, () => { if (state.mode === 'play' && !state.shopOpen) dropOneLog(); }, () => {});
+bindHold(ui.btnCartPull, () => { if (state.mode === 'play' && !state.shopOpen) doCartPullToggle(); }, () => {});
 
 /* 조이스틱 */
 let joyId = null, joyVec = { x: 0, y: 0 }, joyCenter = { x: 0, y: 0 };
@@ -5905,7 +5939,7 @@ function idleCamera() {
 let sawTick = 0;
 let lastStepIdx = -999;   /* v12: 발걸음 반주기(π) 경계를 넘을 때마다 한 걸음 소리 */
 function findTargetTree() {
-  if (state.driving) return null;
+  if (state.driving || state.cartPulling) return null;
   const p = state.player;
   const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
   let best = null, bestScore = 1e9;
@@ -5925,6 +5959,7 @@ function findTargetTree() {
 }
 function startChop() {
   if (state.mode !== 'play' || state.shopOpen || state.driving) return;
+  if (state.cartPulling) { toast('수레를 먼저 놓아야 베기 할 수 있어요'); return; }   /* v12: 수레를 끄는 동안 도끼 숨김 · 베기 불가 */
   Sfx.ensure();
   if (state.tool === 4) return;
   if (swing.active || hitStop > 0) return;
@@ -6115,9 +6150,9 @@ function cartAim() {
   const plx = (dx * c - dz * sn) / sc, plz = (dx * sn + dz * c) / sc;
   return { v: v, handle: probe(H), bed: probe(B), H: H, B: B, plx: plx, plz: plz };
 }
-/* 수레 E 동작 (v12): 손에 들었으면 1개 넣기 / 빈손이면 들 수 있는 만큼 꺼내기 / 손잡이에서 끌기·놓기 / 트럭 문에서 탑승 */
+/* 수레 E(넣기/꺼내기·트럭 탑승) 전용 프롬프트 (v12: E는 절대 수레를 끌거나 놓지 않는다) */
 function cartInteractionPrompt() {
-  if (state.mode !== 'play' || state.shopOpen || state.driving) return null;
+  if (state.mode !== 'play' || state.shopOpen || state.driving || state.cartPulling) return null;
   const tier = state.carry; if (tier < 2) return null;
   const a = cartAim(); if (!a) return null;
   const v = a.v, ios = v.ios;
@@ -6135,27 +6170,33 @@ function cartInteractionPrompt() {
     }
     return null;
   }
-  if (state.cartPulling) {
-    /* 끌고 있는 중: F로 수레 놓기 */
-    return { kind: 'cartPark', txt: '수레 놓기', btn: '놓기' };
-  }
-  /* 세워 둔 수레: 적재함 E = 넣기/꺼내기, 손잡이/수레 근처 F = 끌기 */
+  /* 세워 둔 수레 적재함: E = 손에서 1개 넣기 / 빈손이면 들 수 있는 만큼 꺼내기 (끌기/놓기는 cartPullPrompt 담당) */
   if (a.bed.hd < ios.bed.r && a.bed.dot > 0.35) {
     const cl = state.cartLogs || 0, cm = cartCap();
     const held = handTotal();
-    if (held >= 1 && cl < cm) return { kind: 'cartPut', txt: '수레에 넣기 (1개 · ' + cl + '/' + cm + ' · F 끌기)', btn: '넣기' };
-    if (held === 0 && cl > 0) return { kind: 'cartTake', txt: '수레에서 꺼내기 (' + Math.min(cl, handCap()) + '개 · F 끌기)', btn: '꺼내기' };
-    return { kind: 'cartPull', txt: '수레 끌기', btn: '끌기' };
+    if (held >= 1 && cl < cm) return { kind: 'cartPut', txt: '수레에 넣기 (1개 · ' + cl + '/' + cm + ')', btn: '넣기' };
+    if (held === 0 && cl > 0) return { kind: 'cartTake', txt: '수레에서 꺼내기 (' + Math.min(cl, handCap()) + '개)', btn: '꺼내기' };
   }
-  const sp = ios.spot;
-  const atHandleSpot = !!sp && a.plx > sp.x0 && a.plx < sp.x1 && a.plz > sp.z0 && a.plz < sp.z1;
-  if (atHandleSpot || (a.handle.hd < 3.6 && a.handle.dot > 0.10)) return { kind: 'cartPull', txt: '수레 끌기', btn: '끌기' };
   return null;
 }
-/* 지금 E(또는 줍기/놓기 버튼)가 무엇을 하는지 */
+/* v12: 수레 끌기/놓기(F · 전용 버튼) 프롬프트 — E 넣기/꺼내기와 완전히 분리 */
+function cartPullPrompt() {
+  if (state.mode !== 'play' || state.shopOpen || state.driving) return null;
+  if (state.carry < 2 || state.carry === 5) return null;   /* 트럭은 운전한다 */
+  if (state.cartPulling) return { kind: 'cartPark', txt: '수레 놓기', btn: '놓기' };
+  if (handTotal() > 0) return null;                        /* 빈손일 때만 손잡이를 잡는다 */
+  const a = cartAim(); if (!a) return null;
+  const ios = a.v.ios;
+  const sp = ios.spot;
+  const atHandleSpot = !!sp && a.plx > sp.x0 && a.plx < sp.x1 && a.plz > sp.z0 && a.plz < sp.z1;
+  if (atHandleSpot || a.bed.hd < ios.bed.r + 1.6 || a.handle.hd < 4.2) return { kind: 'cartPull', txt: '수레 끌기', btn: '끌기' };
+  return null;
+}
+/* 지금 E(또는 줍기/놓기·넣기/꺼내기 버튼)가 무엇을 하는지 — 끌기/놓기는 cartPullPrompt 담당 */
 function computePrompt() {
   if (state.mode !== 'play' || state.shopOpen) return null;
   if (state.driving) return { kind: 'truckExit', txt: '트럭에서 내리기', btn: '내리기' };
+  if (state.cartPulling) return null;   /* 끌고 있는 동안은 놓기(F)만 — 줍기/놓기 안내와 섞지 않는다 */
   const s = activeStage();
   if (s && handTotal() > 0 && placeRoom() > 0 && nearFrame())
     return { kind: 'place', txt: '통나무 놓기 (' + state.deposited + '/' + s.need + ')', btn: '놓기' };
@@ -6273,8 +6314,12 @@ function cartTakeLog() {
 function cartStartPull() {
   if (state.mode !== 'play' || state.shopOpen || state.driving) return false;
   if (state.carry < 2 || state.carry === 5 || state.cartPulling) return false;   /* v12: 트럭은 운전한다 */
+  if (handTotal() > 0) { toast('손을 비워야 수레 손잡이를 잡을 수 있어요'); return false; }   /* v12: 빈손일 때만 끌기 가능 */
   state.cartPulling = true; state.cartParked = false;
   vehicleSnap = false; vehiclePrevX = state.player.x; vehiclePrevZ = state.player.z;
+  /* v12: 끌기 시작하면 도끼/전기톱 스윙을 멈추고 도끼 뷰모델을 숨긴다 */
+  swing.active = false; swing.t = 0; swing.hitDone = false; chopHeld = false; mouseDown = false;
+  if (state.sawActive) { state.sawActive = false; Sfx.stopSaw(); }
   Sfx.click();
   saveDirty = true; saveGame(); updateActionPrompt();
   return true;
@@ -6302,7 +6347,7 @@ function doCartPullToggle() {
   if (state.cartPulling) return cartParkNow();
   const a = cartAim();
   if (a && (a.bed.hd < (a.v.ios.bed.r + 1.6) || a.handle.hd < 4.2)) return cartStartPull();
-  toast('수레 근처에서 F를 눌러 끌 수 있어요');
+  toast(state.touch ? '수레 근처에서 [수레 끌기] 버튼을 눌러요' : '수레 근처에서 F를 눌러 끌 수 있어요');
   return false;
 }
 function doContextAction() {
@@ -6315,14 +6360,13 @@ function doContextAction() {
     if (pr.kind === 'place') { placeCarried(); return true; }
     if (pr.kind === 'cartPut') return cartPutLog();
     if (pr.kind === 'cartTake') return cartTakeLog();
-    if (pr.kind === 'cartPull') return cartStartPull();
-    if (pr.kind === 'cartPark') return cartParkNow();
     if (pr.kind === 'truckDrive') return truckEnter();
     if (pr.kind === 'pick') {
       if (s && nearFrame() && pendingPlace() > 0) return false;   /* 마지막 통나무가 날아가는 중 */
       if (pickUpNearby() > 0) return true;
     }
   }
+  if (state.cartPulling) return false;   /* v12: 끌고 있는 동안 E는 아무것도 하지 않는다 (놓기는 F/전용 버튼) */
   if (handFree() + jigeFree() <= 0 && handTotal() > 0) toast('손이 가득 찼어요 · 건설 현장이나 수레에 넣어 보세요');
   else if (handTotal() > 0 && s && !nearFrame()) toast('건설 현장 가까이에서 통나무를 놓을 수 있어요');
   return false;
@@ -6553,7 +6597,8 @@ function completeStage() {
   if (ghost && ghost.idx === idx) { ghost.group.visible = false; ghost = null; }
   const lm = landmarks[idx];
   if (lm) { lm.group.visible = true; setLmScale(lm, 0.02); lm.building = true; lm.buildT = 0; }
-  toast('완성! ' + s.name + '  ·  +' + fmtNum(s.reward) + '원', 2600);
+  if (idx >= STAGES.length - 1) toast('엔딩 완성! 천공의 누각 · 모든 건축물 완공!', 3200);
+  else toast('완성! ' + s.name + '  ·  +' + fmtNum(s.reward) + '원', 2600);
   updateHud(); saveGame();
   if (state.stage >= STAGES.length) {
     state.finished = true;
@@ -6565,7 +6610,7 @@ function completeStage() {
 /* ---------- 벌목/스윙 업데이트 ---------- */
 let hitStop = 0;   /* v7: 타격 순간 35~55ms 히트 스톱 */
 function updateChop(dt, t) {
-  const canAct = state.mode === 'play' && !state.shopOpen && !state.driving;
+  const canAct = state.mode === 'play' && !state.shopOpen && !state.driving && !state.cartPulling;
   targetTree = canAct ? findTargetTree() : null;
   if (hitStop > 0) {
     hitStop = Math.max(0, hitStop - dt);
@@ -7021,6 +7066,7 @@ window.ISLAND_LUMBER = {
   placeLogs: placeCarried,
   dropLog() { return dropOneLog(); },
   actionPrompt() { return computePrompt(); },   /* v10: 이름 변경(정적 스캐너가 window.prompt 호출로 오인하지 않게) */
+  pullPrompt() { return cartPullPrompt(); },   /* v12: 수레 끌기/놓기(F·전용 버튼) 프롬프트 */
   logsNear() {
     const p = state.player;
     return pickups.filter((pk) => pk.mode === 'rest').map((pk) => ({ x: pk.x, y: pk.y, z: pk.z, gy: pk.gy, d: Math.hypot(pk.x - p.x, pk.z - p.z), settled: pk.y <= pk.gy + REST_Y + 0.14 && pk.vy <= 0.05 }));
@@ -7155,6 +7201,7 @@ window.ISLAND_LUMBER = {
       handleDist: a ? +a.handle.hd.toFixed(3) : null, bedDist: a ? +a.bed.hd.toFixed(3) : null,
       localPlayer: a ? { x: +a.plx.toFixed(3), z: +a.plz.toFixed(3) } : null,
       prompt: computePrompt(),
+      pullPrompt: cartPullPrompt(),
       rings: (v && v.handleRing) ? { handleVis: v.handleRing.visible, handleOp: +v.handleRing.material.opacity.toFixed(3), bedVis: v.bedRing.visible, bedOp: +v.bedRing.material.opacity.toFixed(3) } : null,
       gripEmissive: (v && v.gripMats && v.gripMats[0]) ? +v.gripMats[0].emissiveIntensity.toFixed(3) : null,
     };
