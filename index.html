@@ -74,6 +74,13 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 #stage:not(.touch) .hbtn:hover{ opacity:1; background:rgba(36,29,18,.62); }
 #stage:not(.touch) .hbtn.on{ opacity:.9; }
 #btnRotTitle{ position:absolute; top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); }
+#cheatBar{ position:absolute; top:calc(max(10px, env(safe-area-inset-top)) + 86px); left:max(10px, env(safe-area-inset-left));
+  display:none; flex-direction:column; gap:5px; pointer-events:auto; z-index:26; }
+#stage.playing #cheatBar.enabled{ display:flex; }
+.cbtn{ height:30px; padding:0 10px; border-radius:9px; background:rgba(40, 26, 12, 0.78); border:1px solid rgba(255,215,94,.55);
+  color:#fff2cc; font-size:11px; font-weight:800; white-space:nowrap; text-align:left; cursor:pointer; }
+.cbtn:active{ transform:scale(.96); }
+.cbtn.on{ background:rgba(255,211,92,.92); color:#2a1d06; border-color:#fff8dc; }
 
 #crosshair{ position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%;
   background:rgba(255,250,235,.8); box-shadow:0 0 0 1.5px rgba(40,25,5,.28); z-index:18; pointer-events:none; display:none; }
@@ -268,6 +275,11 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
       <button id="btnSound" class="hbtn" type="button">소리</button>
       <button id="btnFull" class="hbtn" type="button">전체화면</button>
       <button id="btnRot" class="hbtn hidden" type="button">가로</button>
+    </div>
+    <div id="cheatBar">
+      <button id="btnCheatMoney" class="cbtn" type="button">돈 +10,000</button>
+      <button id="btnCheatOneLog" class="cbtn" type="button">1개 완성 OFF</button>
+      <button id="btnCheatOneHit" class="cbtn" type="button">한 방 컷 OFF</button>
     </div>
   </div>
 
@@ -5499,10 +5511,14 @@ function getNotch(t) {
   }
   return m;
 }
+const IS_1HIT_PARAM = /[?&]1hit=1\b/.test(location.search);
+const IS_CHEAT_PARAM = /[?&]cheat=1\b/.test(location.search);
+let cheatOneHit = IS_1HIT_PARAM || IS_CHEAT_PARAM;
+let cheatOneLog = IS_CHEAT_PARAM;
 function applyTreeDamage(t, dmg) {
   if (t.state !== 'up') return;
   const p = state.player;
-  t.hp -= (/[?&]1hit=1\b/.test(location.search) ? Math.max(dmg, t.hp) : dmg);
+  t.hp -= (cheatOneHit ? Math.max(dmg, t.hp) : dmg);
   t.shake = 1; t.shakeT = 0;
   const dx = t.x - p.x, dz = t.z - p.z;
   const d = Math.hypot(dx, dz) || 1;
@@ -5932,7 +5948,7 @@ function updatePickups(dt, t) {
       if (k >= 1) {
         const cur = activeStage();
         if (cur && state.deposited < cur.need) {
-          state.deposited++;
+          state.deposited = cheatOneLog ? cur.need : state.deposited + 1;
           Sfx.clunk(0.88 + Math.random() * 0.26);
           spawnChips(pk.tx, pk.ty, pk.tz, 3, 0.2, 0.2, 0.5);
           if (state.deposited >= cur.need) completeStage();
@@ -5965,7 +5981,7 @@ function addDeposit(n, fromCarried) {
     const fh = Math.min(state.carried, take); state.carried -= fh;
     if (take > fh && state.carry === 1) state.jigeLogs = Math.max(0, (state.jigeLogs || 0) - (take - fh));
   }
-  state.deposited += take;
+  state.deposited = cheatOneLog ? s.need : state.deposited + take;
   Sfx.clunk(0.9);
   if (state.deposited >= s.need) completeStage();
   else { updateHud(); saveDirty = true; }
@@ -6753,6 +6769,39 @@ function boot() {
   window.addEventListener('orientationchange', () => setTimeout(resize, 150));
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
   requestAnimationFrame(frame);
+  /* 테스트 치트 바 (?cheat=1 접속 시에만 표시) */
+  (function initCheatBar() {
+    const bar = document.getElementById('cheatBar');
+    if (!bar || !IS_CHEAT_PARAM) return;
+    bar.classList.add('enabled');
+    const bMoney = document.getElementById('btnCheatMoney');
+    const bLog = document.getElementById('btnCheatOneLog');
+    const bHit = document.getElementById('btnCheatOneHit');
+    function syncCheatBtns() {
+      if (bLog) { bLog.textContent = '1개 완성 ' + (cheatOneLog ? 'ON' : 'OFF'); bLog.classList.toggle('on', cheatOneLog); }
+      if (bHit) { bHit.textContent = '한 방 컷 ' + (cheatOneHit ? 'ON' : 'OFF'); bHit.classList.toggle('on', cheatOneHit); }
+    }
+    if (bMoney) bMoney.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.money += 10000;
+      Sfx.coin();
+      updateHud(); saveGame();
+      toast('치트: +10,000원');
+    });
+    if (bLog) bLog.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cheatOneLog = !cheatOneLog;
+      syncCheatBtns();
+      toast('치트: 나무 1개 즉시완성 ' + (cheatOneLog ? 'ON' : 'OFF'));
+    });
+    if (bHit) bHit.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cheatOneHit = !cheatOneHit;
+      syncCheatBtns();
+      toast('치트: 나무 한 방 컷 ' + (cheatOneHit ? 'ON' : 'OFF'));
+    });
+    syncCheatBtns();
+  })();
   window.__gameOK = true;   /* 여기까지 왔으면 오류 배너 억제 (진짜 오류는 계속 배너로) */
 }
 boot();
