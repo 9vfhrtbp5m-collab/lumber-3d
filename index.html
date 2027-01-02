@@ -266,16 +266,16 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 .confirm-card .close-btn{ height:46px; padding:0 22px; font-size:14px; border-radius:13px; }
 .confirm-card .big-btn{ min-height:46px; padding:0 22px; font-size:14.5px; border-radius:13px; }
 
-/* v13: 필름 색보정 — 따뜻한 햇살 / 시원한 그늘 스플릿 토닝 + 아주 은은한 비네팅 (합성 전용, FPS 비용 0) */
+/* v13.3: 필름 색보정 — 맑고 따뜻한 골든 아워 (금빛 햇살 + 옅은 청록 그늘, 탁해지지 않게 선명하게) */
 #grade{ position:absolute; inset:0; pointer-events:none; z-index:5; overflow:hidden; }
 #grade::before{ content:""; position:absolute; inset:-8%;
   background:
-    radial-gradient(95% 85% at 18% 0%, rgba(255,196,112,0.30), rgba(255,196,112,0) 62%),
-    radial-gradient(80% 70% at 85% 100%, rgba(26,74,102,0.22), rgba(26,74,102,0) 65%),
-    linear-gradient(180deg, rgba(255,220,160,0.10) 0%, rgba(255,255,255,0) 34%, rgba(18,58,84,0.14) 100%);
+    radial-gradient(90% 80% at 16% 0%, rgba(255,190,96,0.34), rgba(255,190,96,0) 60%),
+    radial-gradient(78% 68% at 86% 100%, rgba(22,78,108,0.20), rgba(22,78,108,0) 64%),
+    linear-gradient(180deg, rgba(255,214,148,0.12) 0%, rgba(255,255,255,0) 30%, rgba(16,58,86,0.11) 100%);
   mix-blend-mode: soft-light; }
 #grade::after{ content:""; position:absolute; inset:0;
-  background: radial-gradient(112% 112% at 50% 46%, rgba(0,0,0,0) 56%, rgba(10,20,30,0.34) 100%); }
+  background: radial-gradient(114% 114% at 50% 46%, rgba(0,0,0,0) 58%, rgba(12,22,30,0.28) 100%); }
 
 /* ---------- v13.2: 조이스틱 위치 설정 (설정 버튼 + 드래그 편집 오버레이) ---------- */
 #btnSettings{ padding:0 11px; }
@@ -980,6 +980,58 @@ const TEX = (function () {
     return cache.ring;
   }
 
+  /* ---- v13.3: 수종별 새로 베인 그루터기·단면 나이테 (알베도 + 범프) ---- */
+  function cutWood(i) {
+    const key = 'cut' + i;
+    if (cache[key]) return cache[key];
+    const P = [
+      { sap: [250, 226, 170], heart: [198, 138, 66], ring: [128, 78, 36], bark: [74, 58, 44], n: 13, hLo: 0.06, hHi: 0.84 },   /* 소나무 */
+      { sap: [240, 204, 148], heart: [168, 114, 58], ring: [108, 66, 30], bark: [84, 68, 54], n: 11, hLo: 0.08, hHi: 0.86 },   /* 참나무 */
+      { sap: [248, 220, 178], heart: [210, 156, 98], ring: [136, 86, 44], bark: [92, 76, 68], n: 10, hLo: 0.08, hHi: 0.86 },  /* 단풍나무 */
+      { sap: [250, 206, 194], heart: [198, 126, 116], ring: [136, 74, 68], bark: [58, 46, 42], n: 9, hLo: 0.08, hHi: 0.86 },  /* 벚나무 */
+      { sap: [236, 216, 172], heart: [58, 36, 24], ring: [34, 19, 11], bark: [40, 34, 30], n: 7, hLo: 0.72, hHi: 0.88 },      /* 흑단나무 */
+      { sap: [254, 222, 134], heart: [224, 148, 36], ring: [148, 86, 14], bark: [92, 62, 40], n: 12, hLo: 0.08, hHi: 0.86 },   /* 황금나무 */
+    ][i] || null;
+    const Q = P || { sap: [236, 216, 170], heart: [200, 154, 96], ring: [140, 92, 50], bark: [72, 56, 42], n: 11, hLo: 0.08, hHi: 0.86 };
+    const W = 256, H = 256;
+    const c = cv(W, H), cb = cv(W, H);
+    const ctx = c.getContext('2d'), bctx = cb.getContext('2d');
+    const img = ctx.createImageData(W, H), bimg = bctx.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dx = (x - 127.5) / 128, dy = (y - 127.5) / 128;
+      const r = Math.sqrt(dx * dx + dy * dy), ang = Math.atan2(dy, dx);
+      const wob = 1 + 0.030 * Math.sin(ang * 3 + 0.9) + 0.018 * Math.sin(ang * 7 + 0.3) + 0.015 * pn((ang / TAU + 0.5) * 8, r * 8, 8, 8, 131 + i);
+      const rr = r * wob;
+      const rings = 0.5 + 0.5 * Math.sin(rr * Q.n * TAU + 1.5 * Math.sin(ang * 2.1) + 0.35 * pn(dx * 3 + 1, dy * 3 + 1, 8, 8, 133 + i));
+      const line = sstep(0.48, 0.94, rings);
+      let col = mix3(Q.heart, Q.sap, sstep(Q.hLo, Q.hHi, r));
+      col = mix3(col, Q.ring, line * 0.62);
+      const fine = pn(x / 11, y / 11, 11, 11, 137 + i);
+      const tone = 0.90 + 0.20 * fine;
+      const saw = pn((ang / TAU + 0.5) * 6, r * 9, 6, 9, 141 + i);
+      const t2 = tone * (0.94 + 0.11 * saw);
+      col = [col[0] * t2, col[1] * t2, col[2] * t2];
+      const kpit = 1 - sstep(0.0, 0.13, r);
+      col = mix3(col, Q.heart, kpit * 0.45);
+      const kb = sstep(0.88, 0.945, r);
+      col = mix3(col, Q.bark, kb * 0.97);
+      const crack = pn((ang / TAU + 0.5) * 14, r * 2.0, 14, 4, 139 + i);
+      if (r < 0.86 && crack > 0.83) col = mix3(col, Q.ring, 0.66);
+      if (r > 1.02) col = Q.bark;
+      const o = (y * W + x) * 4;
+      img.data[o] = clamp(col[0], 0, 255); img.data[o + 1] = clamp(col[1], 0, 255); img.data[o + 2] = clamp(col[2], 0, 255); img.data[o + 3] = 255;
+      let hgt = 0.55 - 0.30 * line + 0.18 * fine - 0.10 * saw;
+      if (r < 0.86 && crack > 0.83) hgt -= 0.35 * (crack - 0.83) * 6.0;
+      if (kb > 0.3) hgt = 0.72 + 0.2 * fine;
+      const h8 = clamp(hgt, 0, 1) * 255;
+      bimg.data[o] = bimg.data[o + 1] = bimg.data[o + 2] = h8; bimg.data[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0); bctx.putImageData(bimg, 0, 0);
+    cache[key] = { alb: tex(c, true), bmp: tex(cb, false) };
+    cache[key].alb.name = 'cutWood' + i; cache[key].bmp.name = 'cutWoodBump' + i;
+    return cache[key];
+  }
+
   /* ---- 판재 나뭇결 (v13: 결 + 범프 — 색은 재질 color 로 곱해진다) ---- */
   function wood() {
     if (cache.wood) return cache.wood;
@@ -1305,12 +1357,13 @@ const TEX = (function () {
   }
 
   return {
-    bark: bark, leaf: leaf, ring: ring, wood: wood, halo: halo,
+    bark: bark, leaf: leaf, ring: ring, wood: wood, halo: halo, cutWood: cutWood,
     ground: ground, rock: rock, metal: metal, roof: roof, stone: stone, skin: skin, fabric: fabric, shadowBlob: shadowBlob, leafAtlas: leafAtlas,
     info: function () {
       const b = {};
       for (let i = 0; i < 6; i++) b[i] = !!cache['bark' + i];
       return { baked: ['bark0', 'bark1', 'bark2', 'bark3', 'bark4', 'bark5', 'leaf', 'ring', 'wood'].filter((k) => cache[k]),
+        cutWood: [0, 1, 2, 3, 4, 5].filter((i) => !!cache['cut' + i]).map((i) => 'cut' + i),
         pbr: { ground: !!cache.ground, rock: !!cache._rock, metal: !!cache._metal, roof: !!cache._roof, stone: !!cache._stone, skin: !!cache._skin, fabric: !!cache._fabric, shadowBlob: !!cache._shadow },
         oakPhotoLoaded: oak.loaded, oakErr: oak.err };
     },
@@ -1476,7 +1529,7 @@ function mergeParts(parts, opts) {
       cg = clamp(1 + (c0.g / baseG - 1) * 0.62, 0.62, 1.42);
       cb = clamp(1 + (c0.b / baseB - 1) * 0.62, 0.62, 1.42);
     }
-    records.push({ g: g, r: cr, g2: cg, b: cb, tag: tag, n: cnt });
+    records.push({ g: g, r: cr, g2: cg, b: cb, tag: tag, n: cnt, core: p.core ? 1 : 0 });
     totalAll += cnt;
     pidx++;
   }
@@ -1484,6 +1537,7 @@ function mergeParts(parts, opts) {
     let total = 0; for (const r of recs) total += r.n;
     if (!total) return null;
     const pos = new Float32Array(total * 3), col = new Float32Array(total * 3), uv = new Float32Array(total * 2), nor = new Float32Array(total * 3);
+    const acore = new Float32Array(total);   /* v13.3: 1 = 실제로 파이는 몸통 코어(껍질 디테일·가지·뿌리 제외) */
     let o = 0;
     for (const r of recs) {
       const g = r.g;
@@ -1491,6 +1545,7 @@ function mergeParts(parts, opts) {
       if (g.attributes.normal) nor.set(g.attributes.normal.array, o * 3);
       uv.set(g.attributes.uv.array, o * 2);
       for (let i = 0; i < r.n; i++) { col[(o + i) * 3] = r.r; col[(o + i) * 3 + 1] = r.g2; col[(o + i) * 3 + 2] = r.b; }
+      if (r.core) { for (let i = 0; i < r.n; i++) acore[o + i] = 1; }
       o += r.n;
     }
     const out = new T.BufferGeometry();
@@ -1498,6 +1553,7 @@ function mergeParts(parts, opts) {
     out.setAttribute('normal', new T.BufferAttribute(nor, 3));
     out.setAttribute('uv', new T.BufferAttribute(uv, 2));
     out.setAttribute('color', new T.BufferAttribute(col, 3));
+    out.setAttribute('aCore', new T.BufferAttribute(acore, 1));
     out.computeBoundingSphere();
     return out;
   }
@@ -2002,9 +2058,9 @@ renderer.outputEncoding = T.sRGBEncoding;
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.06;
 
-/* v13: 지평선 안개 — 하늘 지평선 색과 이어지는 자연스러운 대기 원근 */
-const FOG_HEX = 0xd5dfdc;
-const FOG_DENSITY = 0.0040;
+/* v13.3: 골든 아워 — 따뜻한 황금빛 지평선 안개 (하늘 지평선과 이어지는 대기 원근) */
+const FOG_HEX = 0xf3ddb8;
+const FOG_DENSITY = 0.0036;
 const scene = new T.Scene();
 scene.fog = new T.FogExp2(FOG_HEX, FOG_DENSITY);
 
@@ -2012,17 +2068,17 @@ const camera = new T.PerspectiveCamera(70, 1, 0.08, 950);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
-/* ---------- 조명 (v13: 따뜻한 자연광 + 하늘/땅 반사 + 차가운 하늘 채움) ---------- */
-const hemi = new T.HemisphereLight(new T.Color(0xb9d6f2).convertSRGBToLinear(), new T.Color(0x6f7048).convertSRGBToLinear(), 0.58);
+/* ---------- 조명 (v13.3: 늦은 오후 골든 아워 — 따뜻한 금빛 햇살 + 포근한 하늘/땅 반사 + 시원한 하늘 채움) ---------- */
+const hemi = new T.HemisphereLight(new T.Color(0xc0d9f4).convertSRGBToLinear(), new T.Color(0x7d7648).convertSRGBToLinear(), 0.56);
 scene.add(hemi);
-const amb = new T.AmbientLight(new T.Color(0xfff2e2).convertSRGBToLinear(), 0.06);
+const amb = new T.AmbientLight(new T.Color(0xffeacb).convertSRGBToLinear(), 0.075);
 scene.add(amb);
-const sun = new T.DirectionalLight(new T.Color(0xffe9c4).convertSRGBToLinear(), 1.72);
+const sun = new T.DirectionalLight(new T.Color(0xffd89b).convertSRGBToLinear(), 1.96);
 sun.position.set(-38, 46, -116);
 sun.target.position.set(0, 0, -70);
 scene.add(sun); scene.add(sun.target);
 /* 차가운 하늘 빛 채움 — 그늘진 면이 새까맣게 죽지 않게 */
-const fill = new T.DirectionalLight(new T.Color(0xbfd8f2).convertSRGBToLinear(), 0.22);
+const fill = new T.DirectionalLight(new T.Color(0xbcd4f2).convertSRGBToLinear(), 0.20);
 fill.position.set(40, 24, 60);
 fill.target.position.set(0, 0, -80);
 scene.add(fill); scene.add(fill.target);
@@ -2034,11 +2090,11 @@ const SUN_DIR = new T.Vector3(-38, 46, -46).normalize();
   const mat = new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false,
     uniforms: {
-      uTop: { value: new T.Color(0x3c7abd) },
-      uMid: { value: new T.Color(0x8ec0e2) },
-      uHorizon: { value: new T.Color(0xe2e6dc) },
+      uTop: { value: new T.Color(0x3a72b6) },
+      uMid: { value: new T.Color(0x92bfe3) },
+      uHorizon: { value: new T.Color(0xffd7a2) },
       uSunDir: { value: SUN_DIR.clone() },
-      uSunCol: { value: new T.Color(0xfff1d4) },
+      uSunCol: { value: new T.Color(0xfff0c2) },
     },
     vertexShader: `
       varying vec3 vDir;
@@ -2055,11 +2111,11 @@ const SUN_DIR = new T.Vector3(-38, 46, -46).normalize();
         float h = clamp(d.y, -0.25, 1.0);
         vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.22, h));
         col = mix(col, uTop, smoothstep(0.16, 0.80, h));
-        if (h < 0.0) col = mix(uHorizon, vec3(0.52, 0.66, 0.72), clamp(-h * 2.4, 0.0, 1.0));
-        /* 지평선 근처 밝은 헤이즈 띠 */
-        col += vec3(0.035, 0.030, 0.020) * exp(-abs(h) * 13.0);
+        if (h < 0.0) col = mix(uHorizon, vec3(0.56, 0.66, 0.72), clamp(-h * 2.4, 0.0, 1.0));
+        /* 지평선 근처 밝은 골든 헤이즈 띠 */
+        col += vec3(0.055, 0.036, 0.012) * exp(-abs(h) * 12.0);
         float s = max(dot(d, normalize(uSunDir)), 0.0);
-        col += uSunCol * (pow(s, 420.0) * 2.3 + pow(s, 18.0) * 0.34 + pow(s, 4.0) * 0.10);
+        col += uSunCol * (pow(s, 420.0) * 2.8 + pow(s, 18.0) * 0.46 + pow(s, 4.0) * 0.14);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -2140,10 +2196,10 @@ const waterUniforms = {
         float fres = 0.02 + 0.98 * pow(1.0 - ndv, uFresnelPow);
         /* 하늘 반사: 지평선 따뜻한 안개빛 → 연하늘 → 꼭대기 파란 하늘 + 태양 광휘 */
         float ry = clamp(R.y, 0.0, 1.0);
-        vec3 sky = mix(vec3(0.86, 0.86, 0.80), vec3(0.58, 0.74, 0.86), smoothstep(0.0, 0.30, ry));
+        vec3 sky = mix(vec3(0.96, 0.87, 0.72), vec3(0.60, 0.76, 0.88), smoothstep(0.0, 0.30, ry));
         sky = mix(sky, vec3(0.24, 0.48, 0.74), smoothstep(0.24, 0.80, ry));
         float sunA = max(dot(R, normalize(uSunDir)), 0.0);
-        sky += vec3(1.0, 0.93, 0.80) * (pow(sunA, 300.0) * 3.0 + pow(sunA, 30.0) * 0.42 + pow(sunA, 5.0) * 0.08);
+        sky += vec3(1.0, 0.84, 0.60) * (pow(sunA, 300.0) * 3.8 + pow(sunA, 30.0) * 0.62 + pow(sunA, 5.0) * 0.14);
         /* 섬 가장자리 얕은 물: 거리 기반 청록 그라데이션 + 갈색 얕은 바닥 */
         float d0 = length(p - uIsl0.xy) - uIsl0.z;
         float d1 = length(p - uIsl1.xy) - uIsl1.z;
@@ -2165,7 +2221,7 @@ const waterUniforms = {
         float mask = smoothstep(0.30, 0.86, 0.5 + 0.5 * sin(p.x * 0.23 + uTime * 0.6) * sin(p.y * 0.19 - uTime * 0.5));
         float sp1 = pow(max(0.0, sin(p.x * 1.35 + uTime * 2.0) * sin(p.y * 1.15 - uTime * 1.7) * 0.5 + 0.5), 30.0);
         float sp2 = pow(max(0.0, sin(p.x * 3.1 - uTime * 2.6 + p.y * 0.7) * sin(p.y * 2.7 + uTime * 2.2) * 0.5 + 0.5), 46.0);
-        col += vec3(1.0, 0.95, 0.84) * (sp1 * 0.34 + sp2 * 0.46) * (0.25 + fmix * 0.95) * mask;
+        col += vec3(1.0, 0.87, 0.64) * (sp1 * 0.40 + sp2 * 0.56) * (0.25 + fmix * 0.95) * mask;
         /* 해변 가장자리 부드러운 거품 띠 */
         float foamN = 0.5 + 0.5 * sin(p.x * 0.9 + p.y * 1.1 + uTime * 1.6);
         col = mix(col, vec3(0.88, 0.92, 0.90), clamp(shore * (0.34 + 0.38 * foamN), 0.0, 0.72));
@@ -2184,8 +2240,8 @@ const waterUniforms = {
 const terrainUniforms = {
   uTime: { value: 0 },
   uFresnelStr: { value: 0.65 },
-  uDappleAmp: { value: 0.72 },
-  uDappleScale: { value: 0.52 },
+  uDappleAmp: { value: 0.88 },
+  uDappleScale: { value: 0.50 },
 };
 const terrainMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1.0, metalness: 0.0 });
 (function attachTerrainPBR() {
@@ -2233,8 +2289,9 @@ terrainMat.onBeforeCompile = function (sh) {
     '    float landM = smoothstep(-0.03, 0.06, vWPos.y);\n' +
     '    if (landM > 0.001) {\n' +
     '      float dap = dapplePat(vWPos.xz, uTime);\n' +
-    '      float shadeK = mix(0.88, 1.13, dap);\n' +
+    '      float shadeK = mix(0.80, 1.21, dap);\n' +
     '      outgoingLight *= mix(1.0, shadeK, landM * uDappleAmp);\n' +
+    '      outgoingLight *= mix(vec3(1.0), vec3(1.06, 1.015, 0.925), dap * landM * 0.6);\n' +
     '      vec3 gV = normalize(cameraPosition - vWPos);\n' +
     '      float gNDV = clamp(dot(wNorm, gV), 0.0, 1.0);\n' +
     '      float gFres = pow(1.0 - gNDV, 3.6);\n' +
@@ -2515,12 +2572,88 @@ function tp(list, geo, color, px, py, pz, sx, sy, sz, rx, ry, rz) {
 function fp(list, geo, color, px, py, pz, sx, sy, sz, rx, ry, rz) {
   const p = part(geo, color, px, py, pz, sx, sy, sz, rx, ry, rz); p.tag = 'f'; list.push(p); return p;
 }
+/* v13.3: 실제로 파이는 몸통 코어 마디 — 자르는 높이대만 촘촘한 원형 고리(16각)로 만든다
+   · 정점이 16방향 버킷 중심과 정확히 일치 → 버텍스 셰이더가 쐐기(V-cut)를 그대로 밀어 넣는다 */
+const CARVE_N = 16;
+const CARVE_HT = 0.95, CARVE_HB = 0.60, CARVE_HH = 0.38;   /* 패임 높이 반경(위·아래)과 경사(마루) 위치 = cfg.h 배수 */
+function coreTrunkGeo(rBot, rTop, h, y0, y1, ti) {
+  const cfg = NOTCH_CFG[ti] || NOTCH_CFG[0];
+  const RAD = CARVE_N;
+  const bLo = cfg.y - cfg.h * CARVE_HB, bHi = cfg.y + cfg.h * CARVE_HT;
+  const hingeY = cfg.y - cfg.h * CARVE_HH;
+  const ymid = (y0 + y1) / 2;
+  let ys = [y0, y1];
+  if (bHi > y0 && bLo < y1) {
+    const cLo = Math.max(y0, bLo), cHi = Math.min(y1, bHi);
+    const spans = [];
+    if (hingeY > cLo + 1e-3 && hingeY < cHi - 1e-3) { spans.push([cLo, hingeY], [hingeY, cHi]); }
+    else spans.push([cLo, cHi]);
+    const inner = [cLo];
+    for (const sp of spans) {
+      const n = Math.max(1, Math.ceil((sp[1] - sp[0]) / 0.085));
+      for (let k = 1; k <= n; k++) inner.push(sp[0] + (sp[1] - sp[0]) * k / n);
+    }
+    ys = [y0].concat(inner, [y1]);
+    ys.sort((a, b) => a - b);
+    for (let i = ys.length - 1; i > 0; i--) if (ys[i] - ys[i - 1] < 1e-5) ys.splice(i, 1);
+  }
+  const pos = [], nor = [], uv = [], idx = [];
+  const slope = (rBot - rTop) / h;
+  const nl = Math.hypot(1, slope);
+  for (let j = 0; j < ys.length; j++) {
+    const y = ys[j];
+    const r = rBot + (rTop - rBot) * ((y - y0) / h);
+    const v = (y - y0) / h;
+    for (let k = 0; k < RAD; k++) {
+      const a = k * TAU / RAD;
+      const sx = Math.sin(a), cz = Math.cos(a);
+      pos.push(sx * r, y - ymid, cz * r);
+      nor.push(sx / nl, slope / nl, cz / nl);
+      uv.push(k / RAD, v);
+    }
+  }
+  for (let j = 0; j < ys.length - 1; j++) {
+    for (let k = 0; k < RAD; k++) {
+      const k1 = (k + 1) % RAD;
+      const Lk = j * RAD + k, Lk1 = j * RAD + k1, Uk = (j + 1) * RAD + k, Uk1 = (j + 1) * RAD + k1;
+      idx.push(Lk, Uk1, Uk);
+      idx.push(Lk, Lk1, Uk1);
+    }
+  }
+  function cap(yBottom, sign) {
+    const y = yBottom ? y0 : y1;
+    const r = yBottom ? rBot : rTop;
+    const baseV = pos.length / 3;
+    pos.push(0, y - ymid, 0); nor.push(0, sign, 0); uv.push(0.5, 0.5);
+    for (let k = 0; k < RAD; k++) {
+      const a = k * TAU / RAD;
+      const sx = Math.sin(a), cz = Math.cos(a);
+      pos.push(sx * r, y - ymid, cz * r); nor.push(0, sign, 0); uv.push(0.5 + 0.5 * sx, 0.5 + 0.5 * cz);
+    }
+    for (let k = 0; k < RAD; k++) {
+      const k1 = (k + 1) % RAD;
+      if (yBottom) idx.push(baseV, baseV + 1 + k1, baseV + 1 + k);
+      else idx.push(baseV, baseV + 1 + k, baseV + 1 + k1);
+    }
+  }
+  /* 뚜껑(캡)은 생략 — 밑동은 땅에 묻히고 꼭대기는 잎 속이라 보이지 않는다 (삼각형 절약 + 밴드 구간 캡 왜곡 방지) */
+  const g = new T.BufferGeometry();
+  g.setIndex(idx);
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  g.computeBoundingSphere();
+  return g;
+}
 /* 테이퍼 진 몸통 마디: y0→y1 구간, 밑 rBot → 위 rTop, 축을 (ox,oz)만큼 옮김 */
 let _tpCur = null;
+let _tpTi = 0;
 const TREE_TRUNK_SEGS = [];
 function tseg(list, color, rBot, rTop, y0, y1, ox, oz, seg, rx, rz) {
   if (_tpCur) _tpCur.push({ rBot, rTop, y0, y1, ox: ox || 0, oz: oz || 0 });
-  return tp(list, taperGeo(rBot, rTop, y1 - y0, seg || 6), color, ox || 0, (y0 + y1) / 2, oz || 0, 1, 1, 1, rx || 0, 0, rz || 0);
+  const p = tp(list, coreTrunkGeo(rBot, rTop, y1 - y0, y0, y1, _tpTi), color, ox || 0, (y0 + y1) / 2, oz || 0, 1, 1, 1, rx || 0, 0, rz || 0);
+  p.core = true;
+  return p;
 }
 /* 밑동 뿌리 버팀대: 몸통 둘레 n개, 바깥으로 비스듬히 뻗은 쐐기 기둥 */
 function rootFins(list, color, n, rad, len, wide, tilt, phase) {
@@ -2540,7 +2673,7 @@ function barkDetail(list, c1, c2, items) {
 
 function geoTreePine() {
   const L = [];
-  _tpCur = [];
+  _tpCur = []; _tpTi = 0;
   /* 참고 사진(IMG_1180): 아래 몸통은 회갈색 판 껍질, 위 몸통·가지는 따뜻한 적갈색(cinnamon) */
   const bk = 0x6a5c50, bkd = 0x5a4e42, bkl = 0x8a7a68, bk2 = 0x9a6b50, bk2d = 0x82583f;
   tseg(L, bk, 0.45, 0.33, 0.00, 1.20, 0, 0, 6);
@@ -2578,7 +2711,7 @@ function geoTreePine() {
 
 function geoTreeOak() {
   const L = [];
-  _tpCur = [];
+  _tpCur = []; _tpTi = 1;
   /* 참고 사진(IMG_1181 수형 + IMG_1182 껍질): 어두운 흙빛 몸통 + 밑동이 완만하게 퍼진 뿌리, 올리브→연둣빛 노란 초록 수관 */
   const bk = 0x7a6854, bkd = 0x63564a, bkl = 0x99886f;
   tseg(L, bk, 0.58, 0.43, 0.00, 1.28, 0, 0, 6);
@@ -2613,7 +2746,7 @@ function geoTreeOak() {
 
 function geoTreeMaple() {
   const L = [];
-  _tpCur = [];
+  _tpCur = []; _tpTi = 2;
   /* 참고 사진(IMG_1183): 붉은회갈색 가느다란 몸통 + 진홍(#b92b27) · 산호(#e4684a) · 살구빛 햇살(#e89b7e)의 높고 풍성한 단풍 수관 */
   const bk = 0x6f5850, bkd = 0x5c4a44, bkl = 0x8a7068;
   tseg(L, bk, 0.42, 0.31, 0.00, 1.25, 0, 0, 6);
@@ -2646,7 +2779,7 @@ function geoTreeMaple() {
 
 function geoTreeCherry() {
   const L = [];
-  _tpCur = [];
+  _tpCur = []; _tpTi = 3;
   /* 참고 사진(IMG_1184): 숯갈색 몸통 + 가로 렌티셀 껍질, 넓게 구름처럼 부푼 연분홍·벚꽃흰·장미빛 그늘 수관 */
   const bk = 0x43352f, bkd = 0x3b302b, bkl = 0x5a4a42;
   tseg(L, bk, 0.49, 0.36, 0.00, 1.20, 0, 0, 6);
@@ -2678,7 +2811,7 @@ function geoTreeCherry() {
 
 function geoTreeEbony() {
   const L = [];
-  _tpCur = [];
+  _tpCur = []; _tpTi = 4;
   /* 참고 사진(IMG_1185): 숯갈색 홈 파인 골진 몸통 + 회녹색 지의류 + 크게 퍼진 뿌리 버팀대, 짙은 청록 회녹색 수관 */
   const bk = 0x3a342c, bkd = 0x322d28, bkl = 0x51483c;
   tseg(L, bk, 0.70, 0.50, 0.00, 1.32, 0, 0, 6);
@@ -2716,7 +2849,7 @@ function geoTreeEbony() {
 
 function geoTreeGolden() {
   const L = [];
-  _tpCur = [];
+  _tpCur = []; _tpTi = 5;
   /* 참고 사진(IMG_1186): 따뜻한 적갈색 몸통·퍼진 뿌리 + 넓은 돔형 황금빛 수관(꼭대기 크림골드, 아래는 호박·황토빛) */
   const bk = 0x7d5336, bkd = 0x684630, bkl = 0xa06c44;
   tseg(L, bk, 0.58, 0.42, 0.00, 1.30, 0, 0, 6);
@@ -2768,6 +2901,228 @@ treeGeos.forEach((g, ti) => {
 });
 /* v11: 수종별 실제 참고 사진 바탕 껍질 텍스처(알베도+범프) · 잎 군집 노이즈 */
 const leafTex = TEX.leaf();
+
+/* ============================================================
+   v13.3: 360° 실시간 다방향 나무 파임 + 속살/나이테 단면 셰이더
+   · 타격 방향 16버킷 깊이를 인스턴스 속성(aCut0..3)으로 넘겨 몸통 정점을 실제로 밀어 넣는다
+   · 파인 면은 수종별 변재/심재·나이테·세로 섬유결·도끼 결을 프래그먼트에서 절차적으로 그린다
+   ============================================================ */
+const CARVE_MAX = 0.92;
+const CARVE_K = 2.4;   /* 버킷 누적 타격비율 → 파임 깊이 포화 곡선: d = MAX*(1-e^(-K f))/(1-e^-K) */
+function carveDepthOf(f) {
+  f = clamp(f, 0, 1);
+  return CARVE_MAX * (1 - Math.exp(-CARVE_K * f)) / (1 - Math.exp(-CARVE_K));
+}
+const WOOD_PAL = [
+  { sap: 0xffd27f, heart: 0xd98d3a, ringF: 34, ringAmp: 0.42, hLo: 0.0, hHi: 0.95, gain: 1.32 },  /* 소나무: 밝은 송진빛 아이보리 → 따뜻한 황금 */
+  { sap: 0xf7c377, heart: 0xb06a2c, ringF: 30, ringAmp: 0.44, hLo: 0.0, hHi: 0.90, gain: 1.30 },  /* 참나무: 따뜻한 황갈색 */
+  { sap: 0xffd08a, heart: 0xdf9650, ringF: 28, ringAmp: 0.40, hLo: 0.0, hHi: 0.92, gain: 1.32 },  /* 단풍나무: 연살구 크림 */
+  { sap: 0xffc2b8, heart: 0xd07a74, ringF: 26, ringAmp: 0.38, hLo: 0.0, hHi: 0.92, gain: 1.34 },  /* 벚나무: 은은한 핑크 크림 */
+  { sap: 0xf5d491, heart: 0x2b1810, ringF: 18, ringAmp: 0.30, hLo: 0.72, hHi: 0.88, gain: 1.34 }, /* 흑단: 연한 변재 대비 진한 초콜릿 심재 */
+  { sap: 0xffcf52, heart: 0xe08c18, ringF: 30, ringAmp: 0.38, hLo: 0.0, hHi: 0.90, gain: 1.36 },  /* 황금나무: 금빛 목재 */
+];
+const carveUniforms = [];
+const carveData = [];       /* 수종별 Float32Array(count * 16) — 버킷별 파임 깊이(몸통 반지름 대비 0..0.92) */
+const carveAttr = [];       /* 수종별 [InstancedBufferAttribute(vec4) x4] */
+const carveDirty = [];
+TREE_TYPES.forEach((tt, ti) => {
+  carveData.push(new Float32Array(tt.count * CARVE_N));
+  carveDirty.push(new Uint8Array(tt.count));
+  const set = [];
+  for (let k = 0; k < 4; k++) {
+    const a = new T.InstancedBufferAttribute(new Float32Array(tt.count * 4), 4);
+    if (T.DynamicDrawUsage) a.setUsage(T.DynamicDrawUsage);
+    treeGeos[ti].setAttribute('aCut' + k, a);
+    set.push(a);
+  }
+  carveAttr.push(set);
+});
+
+const CARVE_VERT_PARS = [
+  'varying vec3 vCarvePos;',
+  'varying float vCarveAmt;',
+  'varying float vCarveUp;',
+  'attribute float aCore;',
+  'attribute vec4 aCut0;',
+  'attribute vec4 aCut1;',
+  'attribute vec4 aCut2;',
+  'attribute vec4 aCut3;',
+  'uniform float uCutY;',
+  'uniform float uCutTop;',
+  'uniform float uCutBot;',
+  'uniform float uYh;',
+  'uniform float uYtop;',
+  'uniform float uYbot;',
+  'uniform float uTaper;',
+  'uniform float uR0;',
+  'float cCut( int b ) {',
+  '  if ( b == 0 ) return aCut0.x;',
+  '  if ( b == 1 ) return aCut0.y;',
+  '  if ( b == 2 ) return aCut0.z;',
+  '  if ( b == 3 ) return aCut0.w;',
+  '  if ( b == 4 ) return aCut1.x;',
+  '  if ( b == 5 ) return aCut1.y;',
+  '  if ( b == 6 ) return aCut1.z;',
+  '  if ( b == 7 ) return aCut1.w;',
+  '  if ( b == 8 ) return aCut2.x;',
+  '  if ( b == 9 ) return aCut2.y;',
+  '  if ( b == 10 ) return aCut2.z;',
+  '  if ( b == 11 ) return aCut2.w;',
+  '  if ( b == 12 ) return aCut3.x;',
+  '  if ( b == 13 ) return aCut3.y;',
+  '  if ( b == 14 ) return aCut3.z;',
+  '  if ( b == 15 ) return aCut3.w;',
+  '  return 0.0;',
+  '}',
+  '',
+].join('\n');
+/* v13.3: 쐐기(V-cut)는 '원통을 미는 홈'이 아니라 '평평한 절단면 두 장'으로 판다
+   · 한 방향 버킷의 깊이 d → 중심까지의 거리(현, chord) h = r*(1-d)
+   · 위·아래 절단면은 각각 평면 x' = X(y) — 나무결 나이테가 원형이 아니라 평면을 가로지르는 띠로 보인다 */
+const CARVE_VERT_NORMAL = [
+  '#include <beginnormal_vertex>',
+  '  vCarvePos = position;',
+  '  vCarveAmt = 0.0;',
+  '  vCarveUp = 0.0;',
+  '  vec3 carvePos = position;',
+  '  if ( aCore > 0.5 && position.y > uYbot && position.y < uYtop ) {',
+  '    float cr = length( position.xz );',
+  '    if ( cr > 0.012 ) {',
+  '      float rY = max( 0.02, uR0 + uTaper * ( position.y - uCutY ) );',
+  '      float cSec = 0.3926990817;',
+  '      float cth = atan( position.z, position.x );',
+  '      if ( cth < 0.0 ) cth += 6.283185307;',
+  '      float cv = floor( cth / cSec + 0.5 );',
+  '      float cvd = cth - cv * cSec;',
+  '      float cBestF = 1.0; float cBestXp = 0.0; float cBestAng = 0.0;',
+  '      for ( int k = -4; k <= 4; k++ ) {',
+  '        int b = int( cv ) + k; if ( b < 0 ) b += 16; if ( b > 15 ) b -= 16;',
+  '        float d = cCut( b );',
+  '        if ( d < 0.0005 ) continue;',
+  '        float db = cvd - float( k ) * cSec;',
+  '        float cCap = clamp( 0.38 + 1.05 * d, 0.38, 0.86 );',
+  '        if ( abs( db ) > cCap ) continue;',
+  '        float cd = cos( db );',
+  '        if ( cd < 0.05 ) continue;',
+  '        float h = rY * ( 1.0 - d );',
+  '        float X; float Xp;',
+  '        if ( position.y >= uYh ) {',
+  '          float sg = max( 1e-4, uYtop - uYh );',
+  '          float tt = clamp( ( position.y - uYh ) / sg, 0.0, 1.0 );',
+  '          X = h + ( rY - h ) * pow( tt, 1.45 ); Xp = ( rY - h ) * 1.45 * pow( max( tt, 1e-4 ), 0.45 ) / sg;',
+  '        } else {',
+  '          float sg = max( 1e-4, uYh - uYbot );',
+  '          float tt = clamp( ( uYh - position.y ) / sg, 0.0, 1.0 );',
+  '          X = h + ( rY - h ) * pow( tt, 1.25 ); Xp = -( rY - h ) * 1.25 * pow( max( tt, 1e-4 ), 0.25 ) / sg;',
+  '        }',
+  '        if ( X >= rY ) continue;',
+  '        float Fw = X / ( rY * cd );',
+  '        if ( Fw < cBestF ) { cBestF = Fw; cBestXp = Xp; cBestAng = ( cv + float( k ) ) * cSec; }',
+  '      }',
+  '      if ( cBestF < 0.9995 ) {',
+  '        float cAmp = 1.0 - cBestF;',
+  '        float cca = cos( cBestAng ); float csa = sin( cBestAng );',
+  '        vec3 cNrm = normalize( vec3( cca, -cBestXp, csa ) );',
+  '        carvePos.xz = position.xz * cBestF;',
+  '        objectNormal = normalize( mix( objectNormal, cNrm, clamp( cAmp * 260.0, 0.0, 1.0 ) ) );',
+  '        vCarvePos = carvePos;',
+  '        vCarveAmt = cAmp;',
+  '        vCarveUp = cNrm.y;',
+  '      }',
+  '    }',
+  '  }',
+  '',
+].join('\n');
+const CARVE_FRAG_PARS = [
+  'varying vec3 vCarvePos;',
+  'varying float vCarveAmt;',
+  'varying float vCarveUp;',
+  'uniform float uR0;',
+  'uniform vec3 uWoodA;',
+  'uniform vec3 uWoodB;',
+  'uniform float uRingF;',
+  'uniform float uRingAmp;',
+  'uniform float uHeartLo;',
+  'uniform float uHeartHi;',
+  'uniform float uWoodGain;',
+  'float cwHash(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.345); return fract(p.x * p.y); }',
+  'float cwNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = cwHash(i), b = cwHash(i + vec2(1.0, 0.0)), c = cwHash(i + vec2(0.0, 1.0)), d = cwHash(i + vec2(1.0, 1.0)); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }',
+  '',
+].join('\n');
+const CARVE_FRAG_COLOR = [
+  '  if ( vCarveAmt > 0.0002 ) {',
+  '    float cwAmt = smoothstep( 0.0015, 0.012, vCarveAmt );',
+  '    if ( cwAmt > 0.001 ) {',
+  '      vec3 cwp = vCarvePos;',
+  '      float cwR = length( cwp.xz );',
+  '      float cwA = atan( cwp.z, cwp.x );',
+  '      float cwQ = clamp( cwR / uR0, 0.0, 1.08 );',
+  '      float cwWob = ( cwNoise( vec2( cwA * 2.3 + 3.7, cwp.y * 1.9 ) ) - 0.5 ) * 2.0 + ( cwNoise( vec2( cwA * 5.1 + 0.4, cwp.y * 4.3 + 1.3 ) ) - 0.5 );',
+  '      float cwRing = 0.5 + 0.5 * sin( ( cwR * uRingF + cwWob * 0.42 ) * 6.2831853 );',
+  '      float cwLate = smoothstep( 0.58, 0.95, cwRing );',
+  '      float cwLine = smoothstep( 0.93, 1.0, cwRing );',
+  '      float cwDark = clamp( cwLate * 0.78 + cwLine * 0.60, 0.0, 1.0 ) * uRingAmp;',
+  '      vec3 cwCol = mix( uWoodB, uWoodA, smoothstep( uHeartLo, uHeartHi, cwQ ) );',
+  '      cwCol *= 1.0 - cwDark;',
+  '      float cwRay = cwNoise( vec2( cwA * 22.0 + cwR * 8.0, cwp.y * 0.9 + 2.0 ) );',
+  '      cwCol *= 0.74 + 0.34 * cwRay;',
+  '      float cwFib = cwNoise( vec2( ( cwp.x + cwp.z ) * 30.0 + cwp.y * 1.4, cwp.y * 2.2 + cwp.x * 4.0 ) ) * 0.58',
+  '                  + cwNoise( vec2( ( cwp.x - cwp.z ) * 56.0 + 5.0, cwp.y * 1.5 + cwp.z * 3.0 ) ) * 0.42;',
+  '      float cwFb = smoothstep( 0.22, 0.80, cwFib );',
+  '      cwCol *= 0.64 + 0.62 * cwFb;',
+  '      /* 도끼가 훑고 간 자국 — 세로 결을 따라 겉옷이 찢긴 명암 */',
+  '      float cwTear = cwNoise( vec2( cwA * 44.0 + 1.7, cwp.y * 1.15 ) );',
+  '      cwCol *= 0.82 + 0.30 * smoothstep( 0.2, 0.85, cwTear );',
+  '      float cwChat = cwNoise( vec2( ( cwp.x - cwp.z ) * 9.0, cwp.y * 46.0 + cwp.x * 5.0 ) );',
+  '      cwCol *= 0.90 + 0.17 * cwChat;',
+  '      /* 패임 가장자리 안쪽 그늘 — 껍질과의 경계를 또렷하게 */',
+  '      cwCol *= mix( 0.52, 1.0, smoothstep( 0.0, 0.16, vCarveAmt ) );',
+  '      /* 윗 경사면(아래를 향한 면)은 그늘지고 마루 쪽은 밝게 — 쐐기 깊이감 */',
+  '      cwCol *= mix( 0.46, 1.12, clamp( vCarveUp * 0.68 + 0.5, 0.0, 1.0 ) );',
+  '      /* 깊은 마루(현) 쪽은 살짝 그늘 */',
+  '      cwCol *= mix( 1.0, 0.72, smoothstep( 0.70, 0.95, vCarveAmt ) );',
+  '      diffuseColor.rgb = mix( diffuseColor.rgb, cwCol * uWoodGain, cwAmt );',
+  '    }',
+  '  }',
+  '',
+].join('\n');
+function attachCarve(m, ti) {
+  const pal = WOOD_PAL[ti] || WOOD_PAL[0];
+  const cfg = NOTCH_CFG[ti] || NOTCH_CFG[0];
+  /* 몸통 테이퍼 기울기 dr/dy (자르는 높이대 구간 평균) */
+  const yb = cfg.y - cfg.h * CARVE_HB, yt = cfg.y + cfg.h * CARVE_HT;
+  let tSum = 0, tN = 0;
+  for (const sg of (TREE_TRUNK_SEGS[ti] || [])) {
+    if (sg.y1 > yb && sg.y0 < yt) { tSum += (sg.rTop - sg.rBot) / Math.max(1e-6, sg.y1 - sg.y0); tN++; }
+  }
+  const taper = tN ? tSum / tN : -0.08;
+  const uni = {
+    uCutY: { value: cfg.y }, uCutTop: { value: cfg.h * CARVE_HT }, uCutBot: { value: cfg.h * CARVE_HB },
+    uYh: { value: cfg.y - cfg.h * CARVE_HH }, uYtop: { value: yt }, uYbot: { value: yb }, uTaper: { value: taper },
+    uR0: { value: cfg.r },
+    uWoodA: { value: new T.Color(pal.sap).convertSRGBToLinear() },
+    uWoodB: { value: new T.Color(pal.heart).convertSRGBToLinear() },
+    uRingF: { value: pal.ringF }, uRingAmp: { value: pal.ringAmp },
+    uHeartLo: { value: pal.hLo }, uHeartHi: { value: pal.hHi }, uWoodGain: { value: pal.gain },
+  };
+  carveUniforms[ti] = uni;
+  m.onBeforeCompile = function (sh) {
+    Object.assign(sh.uniforms, uni);
+    sh.vertexShader = CARVE_VERT_PARS + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', CARVE_VERT_NORMAL)
+      .replace('#include <begin_vertex>', 'vec3 transformed = carvePos;');
+    sh.fragmentShader = CARVE_FRAG_PARS + sh.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + CARVE_FRAG_COLOR)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  vec3 preCarveNormal = normal;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if ( vCarveAmt > 0.002 ) normal = normalize( mix( normal, preCarveNormal, smoothstep( 0.002, 0.018, vCarveAmt ) ) );');
+    carveUniforms[ti]._diag = {
+      called: true, vertPatched: sh.vertexShader.indexOf('cCut(') >= 0 && sh.vertexShader.indexOf('carvePos') >= 0,
+      vertWedge: sh.vertexShader.indexOf('cBestF') >= 0 && sh.vertexShader.indexOf('uYh') >= 0,
+      fragPatched: sh.fragmentShader.indexOf('cwRing') >= 0, cutDecl: sh.vertexShader.indexOf('aCut0') >= 0,
+    };
+  };
+  m.customProgramCacheKey = function () { return 'v133carve'; };
+}
 const treeTrunkMats = TREE_TYPES.map((tt, i) => {
   const bt = TEX.bark(i);
   const o = { vertexColors: true, flatShading: false, map: bt.alb, bumpMap: bt.bmp, bumpScale: i === 5 ? 0.022 : 0.040, roughness: 0.88, metalness: 0.0 };
@@ -2775,6 +3130,7 @@ const treeTrunkMats = TREE_TYPES.map((tt, i) => {
   if (i === 4) { o.roughness = 0.78; }
   const m = new T.MeshStandardMaterial(o);
   m.color.setRGB(i === 5 ? 2.55 : 2.95, i === 5 ? 2.2 : 2.78, i === 5 ? 1.55 : 2.56);   /* 선형 텍스처×2.9 ≈ 자연 알베도 */
+  attachCarve(m, i);
   return m;
 });
 const treeFoliageMats = TREE_TYPES.map((tt, i) => {
@@ -2998,6 +3354,73 @@ const leafCardMats = TREE_TYPES.map((tt, i) => {
   for (const im of typeLeafMeshes) if (im.instanceColor) im.instanceColor.needsUpdate = true;
   shadowMesh.instanceMatrix.needsUpdate = true;
 })();
+
+/* ============================================================
+   v13.3: 그루터기 — 쓰러진 나무 자리에 남는 수종별 나이테 단면
+   ============================================================ */
+const STUMP_CFG = TREE_TYPES.map((tt, ti) => {
+  const cfg = NOTCH_CFG[ti] || NOTCH_CFG[0];
+  const hs = Math.round(cfg.y * 0.5 * 1000) / 1000;
+  function radiusAt(y) {
+    let best = 0;
+    for (const sg of (TREE_TRUNK_SEGS[ti] || [])) {
+      if (y >= sg.y0 - 0.02 && y <= sg.y1 + 0.02) {
+        const k = clamp((y - sg.y0) / Math.max(1e-6, sg.y1 - sg.y0), 0, 1);
+        const r = sg.rBot + (sg.rTop - sg.rBot) * k;
+        if (r > best) best = r;
+      }
+    }
+    return best || cfg.r;
+  }
+  const rTop = radiusAt(hs);
+  const rBot = radiusAt(0.02) * 1.10;
+  return { hs: hs, rTop: rTop, rBot: rBot, y: cfg.y };
+});
+const stumpSideMeshes = [], stumpTopMeshes = [];
+(function buildStumps() {
+  const zero = new T.Matrix4().makeScale(0, 0, 0);
+  for (let ti = 0; ti < TREE_TYPES.length; ti++) {
+    const tt = TREE_TYPES[ti], sc = STUMP_CFG[ti];
+    const bt = TEX.bark(ti), cw = TEX.cutWood(ti);
+    const gSide = new T.CylinderGeometry(sc.rTop, sc.rBot, sc.hs, 22, 2, true);
+    gSide.translate(0, sc.hs * 0.5, 0);
+    {
+      const uv = gSide.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3.8, uv.getY(i) * sc.hs * 1.35);
+    }
+    const mSide = new T.MeshStandardMaterial({ map: bt.alb, bumpMap: bt.bmp, bumpScale: ti === 5 ? 0.022 : 0.04, roughness: ti === 5 ? 0.48 : (ti === 4 ? 0.78 : 0.88), metalness: ti === 5 ? 0.20 : 0.0 });
+    mSide.color.copy(treeTrunkMats[ti].color);
+    if (ti === 5) { mSide.emissive = new T.Color(0x5c3800).convertSRGBToLinear(); mSide.emissiveIntensity = 0.14; }
+    const gTop = new T.CircleGeometry(sc.rTop, 32);
+    gTop.rotateX(-Math.PI / 2);
+    gTop.translate(0, sc.hs + 0.002, 0);
+    const mTop = new T.MeshStandardMaterial({ map: cw.alb, bumpMap: cw.bmp, bumpScale: 0.045, roughness: 0.72, metalness: 0.0 });
+    mTop.color.setRGB(1.18, 1.15, 1.08);
+    const im = new T.InstancedMesh(gSide, mSide, tt.count); im.frustumCulled = false; scene.add(im);
+    const tm = new T.InstancedMesh(gTop, mTop, tt.count); tm.frustumCulled = false; scene.add(tm);
+    for (let k = 0; k < tt.count; k++) { im.setMatrixAt(k, zero); tm.setMatrixAt(k, zero); }
+    im.instanceMatrix.needsUpdate = true; tm.instanceMatrix.needsUpdate = true;
+    stumpSideMeshes.push(im); stumpTopMeshes.push(tm);
+  }
+})();
+const _stm = new T.Matrix4(), _stq = new T.Quaternion(), _stp = new T.Vector3(), _sts = new T.Vector3();
+function showStump(t) {
+  const sm = stumpSideMeshes[t.type], tm = stumpTopMeshes[t.type];
+  if (!sm) return;
+  _stp.set(t.x, t.y, t.z); _stq.setFromAxisAngle(_yAxis, t.rotY); _sts.set(t.scale, t.scale, t.scale);
+  _stm.compose(_stp, _stq, _sts);
+  sm.setMatrixAt(t.idx, _stm); tm.setMatrixAt(t.idx, _stm);
+  sm.instanceMatrix.needsUpdate = true; tm.instanceMatrix.needsUpdate = true;
+  t.stumpShown = true;
+}
+function hideStump(t) {
+  const sm = stumpSideMeshes[t.type], tm = stumpTopMeshes[t.type];
+  if (!sm) return;
+  _stm.makeScale(0, 0, 0);
+  sm.setMatrixAt(t.idx, _stm); tm.setMatrixAt(t.idx, _stm);
+  sm.instanceMatrix.needsUpdate = true; tm.instanceMatrix.needsUpdate = true;
+  t.stumpShown = false;
+}
 
 /* ============================================================
    v11: 나무 밑동 흙·솔잎·꽃잎·황금빛 헤일로 (지형에 밀착된 원형 데칼, 종류별 1 드로우콜)
@@ -3372,8 +3795,26 @@ let chipMesh = null;
   scene.add(chipMesh);
 })();
 let chipCursor = 0;
-function spawnChips(x, y, z, count, dirx, dirz, power) {
+/* v13.3: 수종별 갓 쪼개진 밝은 속살 조각 색 */
+const CHIP_PAL = [
+  [0xfff0c4, 0xf9dd9a, 0xecc372, 0xf5d590],   /* 소나무 */
+  [0xf7dba4, 0xebc380, 0xd9aa66, 0xf2d194],   /* 참나무 */
+  [0xfce5c0, 0xf4d0a2, 0xe9ba8a, 0xf9d9b0],   /* 단풍나무 */
+  [0xfcdad2, 0xf3c0b6, 0xe7a99e, 0xf8cdc4],   /* 벚나무 */
+  [0xf2e2ba, 0x5c3b26, 0x41291b, 0xe8d5a8],   /* 흑단나무 */
+  [0xffe893, 0xf8cf60, 0xebb63f, 0xfff2b8],   /* 황금나무 */
+].map((a) => a.map((h) => new T.Color(h).convertSRGBToLinear()));
+const CHIP_PAL_HEX = [
+  [0xfff0c4, 0xf9dd9a, 0xecc372, 0xf5d590],
+  [0xf7dba4, 0xebc380, 0xd9aa66, 0xf2d194],
+  [0xfce5c0, 0xf4d0a2, 0xe9ba8a, 0xf9d9b0],
+  [0xfcdad2, 0xf3c0b6, 0xe7a99e, 0xf8cdc4],
+  [0xf2e2ba, 0x5c3b26, 0x41291b, 0xe8d5a8],
+  [0xffe893, 0xf8cf60, 0xebb63f, 0xfff2b8],
+];
+function spawnChips(x, y, z, count, dirx, dirz, power, pal) {
   const pw = power === undefined ? 1 : power;
+  const cc = pal ? CHIP_PAL[pal] : null;
   for (let n = 0; n < count; n++) {
     const i = chipCursor; chipCursor = (chipCursor + 1) % MAXCHIP;
     const c = chips[i];
@@ -3384,7 +3825,8 @@ function spawnChips(x, y, z, count, dirx, dirz, power) {
     c.vz = (dirz || 0) * (1.6 + Math.random() * 3.2) + (Math.random() - 0.5) * 3.8;
     c.rx = Math.random() * TAU; c.ry = Math.random() * TAU; c.rz = Math.random() * TAU;
     c.wx = (Math.random() - 0.5) * 16; c.wy = (Math.random() - 0.5) * 16; c.wz = (Math.random() - 0.5) * 16;
-    c.s = 0.7 + Math.random() * 0.7;
+    c.s = 0.5 + Math.random() * 0.45;
+    if (cc) { chipMesh.setColorAt(i, cc[n % cc.length]); chipMesh.instanceColor.needsUpdate = true; }
   }
 }
 const _cm = new T.Matrix4(), _cq = new T.Quaternion(), _ce = new T.Euler(), _cv = new T.Vector3(), _cs = new T.Vector3();
@@ -3426,8 +3868,9 @@ let shaveMesh = null;
   scene.add(shaveMesh);
 })();
 let shaveCursor = 0;
-function spawnShavings(x, y, z, count, dirx, dirz, power) {
+function spawnShavings(x, y, z, count, dirx, dirz, power, pal) {
   const pw = power === undefined ? 1 : power;
+  const cc = pal ? CHIP_PAL[pal] : null;
   for (let n = 0; n < count; n++) {
     const i = shaveCursor; shaveCursor = (shaveCursor + 1) % MAXSHAVE;
     const c = shavings[i];
@@ -3439,6 +3882,7 @@ function spawnShavings(x, y, z, count, dirx, dirz, power) {
     c.rx = Math.random() * TAU; c.ry = Math.random() * TAU; c.rz = Math.random() * TAU;
     c.wx = (Math.random() - 0.5) * 15; c.wy = (Math.random() - 0.5) * 13; c.wz = (Math.random() - 0.5) * 15;
     c.s = 0.8 + Math.random() * 0.9;
+    if (cc) { shaveMesh.setColorAt(i, cc[(n + 1) % cc.length]); shaveMesh.instanceColor.needsUpdate = true; }
   }
 }
 function updateShavings(dt) {
@@ -6312,49 +6756,112 @@ function clearPickups() {
     if (p.mode !== 'none') releaseSlot(p);
   }
   pickups.length = 0;
-  for (const [, m] of treeNotches) scene.remove(m);
-  treeNotches.clear();
 }
-const treeNotches = new Map();
-let notchGeo = null, notchMat = null;
-/* v7: 실제로 파인 V자 패임 — 어두운 속 + 밝은 노란 생목 절단면(위 경사면·옆면·아래 톱밥선) */
-function buildNotchGeometry() {
-  const pos = [], col = [];
-  const c = (hex) => new T.Color(hex).convertSRGBToLinear();
-  const C_TOP_A = c(0xd99f3a), C_TOP_B = c(0xffd85a);
-  const C_DARK = c(0x100702), C_DARK2 = c(0x2a1608);
-  const C_SIDE = c(0xffd060), C_SIDE2 = c(0xe6ac3e);
-  const C_KERF = c(0xffd45a), C_RIM = c(0x35200f);
-  function tri(a, b, d, ca, cb, cd) {
-    pos.push(a[0], a[1], a[2], b[0], b[1], b[2], d[0], d[1], d[2]);
-    col.push(ca.r, ca.g, ca.b, cb.r, cb.g, cb.b, cd.r, cd.g, cd.b);
+/* ============================================================
+   v13.3: 다방향 파임 상태(16방향 버킷) — 타격 각도에서 버킷을 골라 깊이를 쌓는다
+   ============================================================ */
+const CARVE_SEC = TAU / CARVE_N;
+function carveSync(ti, inst) {
+  const d = carveData[ti], attrs = carveAttr[ti], base = inst * CARVE_N;
+  for (let k = 0; k < 4; k++) {
+    const arr = attrs[k].array; const o = inst * 4, b = base + k * 4;
+    arr[o] = carveDepthOf(d[b]); arr[o + 1] = carveDepthOf(d[b + 1]); arr[o + 2] = carveDepthOf(d[b + 2]); arr[o + 3] = carveDepthOf(d[b + 3]);
+    attrs[k].needsUpdate = true;
   }
-  function quad(a, b, d, e, ca, cb, cd, ce) { tri(a, b, d, ca, cb, cd); tri(a, d, e, ca, cd, ce); }
-  /* 0) 껍질 그림자 테두리 (패임 뒤 실루엣) */
-  quad([-1.16, 1.08, 0.004], [1.16, 1.08, 0.004], [1.0, 0.02, 0.004], [-1.0, 0.02, 0.004], C_RIM, C_RIM, C_RIM, C_RIM);
-  tri([-1.0, 0.02, 0.004], [1.0, 0.02, 0.004], [0, -1.16, 0.004], C_RIM, C_RIM, C_RIM);
-  /* 1) 위 경사 생목 절단면 */
-  const A = [-1.02, 1.0, 0.0], B = [1.02, 1.0, 0.0], C = [0.86, 0.12, 1.0], D = [-0.86, 0.12, 1.0];
-  quad(D, C, B, A, C_TOP_B, C_TOP_B, C_TOP_A, C_TOP_A);
-  /* 2) 깊은 V자 속 (어둡게) */
-  const E = [0.0, -0.98, 0.62];
-  tri(D, C, E, C_DARK2, C_DARK2, C_DARK);
-  /* 3) 좌우 옆 절단면 */
-  quad(D, E, [-0.42, -0.98, 0.06], [-1.12, 0.22, 0.03], C_TOP_B, C_SIDE, C_SIDE, C_SIDE);
-  quad(C, [1.12, 0.22, 0.03], [0.42, -0.98, 0.06], E, C_TOP_B, C_SIDE2, C_SIDE2, C_SIDE2);
-  /* 4) 아래 평평한 톱밥선(커프) 선반 — 톱날이 들어간 바닥 */
-  tri(E, [-0.62, -1.18, 0.42], [0.62, -1.18, 0.42], C_KERF, C_KERF, C_KERF);
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  g.computeBoundingSphere();
-  return g;
+  carveDirty[ti][inst] = 1;
+}
+function carveBucketAt(t, angleW) {
+  let th = (angleW + t.rotY) % TAU; if (th < 0) th += TAU;
+  return Math.round(th / CARVE_SEC) % CARVE_N;
+}
+function carveAdd(t, angleW, frac) {
+  const ti = t.type, d = carveData[ti], base = t.idx * CARVE_N;
+  const c = carveBucketAt(t, angleW);
+  d[base + c] = clamp(d[base + c] + clamp(frac, 0, 1), 0, 1);
+  const dep = carveDepthOf(d[base + c]);
+  carveSync(ti, t.idx);
+  t.lastHitBucket = c; t.lastHitAngleW = angleW;
+  return { bucket: c, depth: dep, frac: d[base + c] };
+}
+function carveFallDir(t) {
+  const d = carveData[t.type], base = t.idx * CARVE_N;
+  let vx = 0, vz = 0, total = 0, best = 0, bestB = -1;
+  for (let b = 0; b < CARVE_N; b++) {
+    const dep = carveDepthOf(d[base + b]); if (dep <= 0.001) continue;
+    const wa = b * CARVE_SEC - t.rotY;
+    const w = dep * dep;
+    vx += Math.cos(wa) * w; vz += Math.sin(wa) * w; total += w;
+    if (dep > best) { best = dep; bestB = b; }
+  }
+  if (total <= 0) return null;
+  let fx = -vx, fz = -vz, l = Math.hypot(fx, fz);
+  const bias = l / total;
+  if (l < total * 0.16) {
+    /* 사방이 거의 고른 모래시계 모양 → 마지막으로 때린 반대쪽으로 쓰러짐 */
+    const wa = (t.lastHitAngleW !== undefined ? t.lastHitAngleW : (bestB * CARVE_SEC - t.rotY));
+    fx = -Math.cos(wa); fz = -Math.sin(wa); l = 1;
+  }
+  const out = [fx / l, fz / l];
+  out.deepestBucket = bestB; out.deepest = best; out.bias = bias;
+  return out;
+}
+function carveClear(t) {
+  const d = carveData[t.type], base = t.idx * CARVE_N;
+  let any = false;
+  for (let b = 0; b < CARVE_N; b++) { if (d[base + b] > 0) { d[base + b] = 0; any = true; } }
+  if (any) carveSync(t.type, t.idx);
+  carveDirty[t.type][t.idx] = 0;
+}
+function carveResetAll() {
+  TREE_TYPES.forEach((tt, ti) => {
+    const d = carveData[ti]; d.fill(0);
+    for (let k = 0; k < 4; k++) { carveAttr[ti][k].array.fill(0); carveAttr[ti][k].needsUpdate = true; }
+    carveDirty[ti].fill(0);
+    const c = stumpSideMeshes[ti], m = stumpTopMeshes[ti];
+    if (c) {
+      _stm.makeScale(0, 0, 0);
+      for (let k = 0; k < tt.count; k++) { c.setMatrixAt(k, _stm); m.setMatrixAt(k, _stm); }
+      c.instanceMatrix.needsUpdate = true; m.instanceMatrix.needsUpdate = true;
+    }
+  });
+  for (const t of allTrees) t.stumpShown = false;
+}
+function carveInfoFor(t) {
+  const d = carveData[t.type], base = t.idx * CARVE_N;
+  const depths = [];
+  for (let b = 0; b < CARVE_N; b++) depths.push(Math.round(carveDepthOf(d[base + b]) * 1000) / 1000);
+  let maxD = 0, maxB = -1, sum = 0, nz = 0;
+  for (let b = 0; b < CARVE_N; b++) { const v = carveDepthOf(d[base + b]); sum += v; if (v > 0.0005) nz++; if (v > maxD) { maxD = v; maxB = b; } }
+  return { id: t.id, type: t.type, key: TREE_TYPES[t.type].key, hp: Math.round(t.hp * 1000) / 1000, hpMax: t.hpMax, state: t.state, depths: depths, maxDepth: Math.round(maxD * 1000) / 1000, maxBucket: maxB, activeBuckets: nz, sumDepth: Math.round(sum * 1000) / 1000, fallDir: t.fallDir ? [t.fallDir[0], t.fallDir[1]] : null, stumpShown: !!t.stumpShown };
+}
+function carveApiInfo(t) {
+  const typ = t.type;
+  const info = carveInfoFor(t);
+  const uni = carveUniforms[typ] || {};
+  info.cfg = { y: NOTCH_CFG[typ].y, top: NOTCH_CFG[typ].h * CARVE_HT, bot: NOTCH_CFG[typ].h * CARVE_HB, hinge: +(NOTCH_CFG[typ].y - NOTCH_CFG[typ].h * CARVE_HH).toFixed(4), r0: NOTCH_CFG[typ].r, scale: t.scale, rotY: t.rotY, bucketDeg: 360 / CARVE_N, bucketSec: CARVE_SEC };
+  info.attr = (function () {
+    const attrs = carveAttr[typ], out = [];
+    for (let k = 0; k < 4; k++) { const a = attrs[k].array, o = t.idx * 4; out.push(a[o], a[o + 1], a[o + 2], a[o + 3]); }
+    return out.map((v) => Math.round(v * 1000) / 1000);
+  })();
+  info.frac = (function () { const d = carveData[typ], base = t.idx * CARVE_N, out = []; for (let b = 0; b < CARVE_N; b++) out.push(Math.round(d[base + b] * 1000) / 1000); return out; })();
+  info.shader = uni._diag || null;
+  return info;
+}
+function carvedTrees() {
+  const out = [];
+  for (const t of allTrees) {
+    const d = carveData[t.type], base = t.idx * CARVE_N;
+    let m = 0; for (let b = 0; b < CARVE_N; b++) if (carveDepthOf(d[base + b]) > m) m = carveDepthOf(d[base + b]);
+    if (m > 0.0005) out.push(carveInfoFor(t));
+  }
+  return out;
 }
 
 function refreshWorldFromState() {
+  carveResetAll();
   for (const t of allTrees) {
-    if (isFelled(t.id)) { t.state = 'gone'; t.lieScale = 0; t.fallT = 1; }
+    if (isFelled(t.id)) { t.state = 'gone'; t.lieScale = 0; t.fallT = 1; showStump(t); }
     else { t.state = 'up'; t.hp = t.hpMax; t.lieScale = 1; t.fallT = 0; t.shake = 0; }
     updateTreeMatrix(t);
     writeTreeShadow(t);
@@ -7215,21 +7722,6 @@ function doHit() {
   applyTreeDamage(t, TOOL_DMG[state.tool]);
   return true;
 }
-function getNotch(t) {
-  let m = treeNotches.get(t.id);
-  if (!m) {
-    if (!notchGeo) {
-      notchGeo = buildNotchGeometry();
-      notchMat = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72, metalness: 0.0, side: T.DoubleSide,
-        emissive: new T.Color(0x5d3604).convertSRGBToLinear(), emissiveIntensity: 0.42 });
-    }
-    m = new T.Mesh(notchGeo, notchMat);
-    m.frustumCulled = false;
-    scene.add(m);
-    treeNotches.set(t.id, m);
-  }
-  return m;
-}
 const IS_1HIT_PARAM = /[?&]1hit=1\b/.test(location.search);
 const IS_CHEAT_PARAM = /[?&]cheat=1\b/.test(location.search);
 let cheatMode = IS_CHEAT_PARAM;
@@ -7238,29 +7730,30 @@ let cheatOneLog = IS_CHEAT_PARAM;
 function applyTreeDamage(t, dmg) {
   if (t.state !== 'up') return;
   const p = state.player;
-  t.hp -= (cheatOneHit ? Math.max(dmg, t.hp) : dmg);
-  t.shake = 1; t.shakeT = 0;
-  const dx = t.x - p.x, dz = t.z - p.z;
-  const d = Math.hypot(dx, dz) || 1;
-  const ux = dx / d, uz = dz / d;      /* 플레이어 → 나무 (쓰러지는 방향) */
-  const nx = -ux, nz = -uz;            /* 나무 → 플레이어 (패임이 보이는 쪽) */
-  t.fallDir = [ux, uz];
-  const frac = 1 - clamp(t.hp / t.hpMax, 0, 1);
   const cfg = NOTCH_CFG[t.type] || NOTCH_CFG[0];
   const sc = t.scale;
-  const ny = t.y + (cfg.y + (Math.random() - 0.5) * 0.05) * sc;
-  const soil = cfg.r * sc * 0.98;
-  const surfX = t.x + nx * soil, surfZ = t.z + nz * soil;
-  const m = getNotch(t);
-  m.visible = true;
-  m.position.set(surfX, ny, surfZ);
-  m.rotation.set(0, Math.atan2(nx, nz), 0);
-  const grow = 0.44 + 0.62 * frac;     /* 맞을수록 V자 폭·높이 확대 */
-  const deep = 0.52 + 0.55 * frac;     /* 맞을수록 깊어짐 */
-  m.scale.set(cfg.w * sc * grow, cfg.h * sc * grow, cfg.d * sc * deep);
-  const hop = 1.0 + 0.2 * frac;
-  spawnChips(surfX, ny, surfZ, 12, nx, nz, 1.3 * hop);
-  spawnShavings(surfX, ny, surfZ, 4, nx, nz, 1.15 * hop);
+  const dx = t.x - p.x, dz = t.z - p.z;
+  const d = Math.hypot(dx, dz) || 1;
+  const ux = dx / d, uz = dz / d;      /* 플레이어 → 나무 */
+  const nx = -ux, nz = -uz;            /* 나무 → 플레이어 (패임이 보이는 쪽) */
+  const angleW = Math.atan2(p.z - t.z, p.x - t.x);   /* v13.3: 나무 중심 → 플레이어 방향각 */
+  const realDmg = cheatOneHit ? Math.max(dmg, t.hp) : dmg;
+  const fracHit = cheatOneHit ? 1 : clamp(dmg / t.hpMax, 0, 1);
+  t.hp -= realDmg;
+  t.shake = 1; t.shakeT = 0;
+  /* v13.3: 그 방향 버킷에 파임 누적 → 몸통이 실제로 쐐기 모양으로 깎여 들어간다 */
+  const carve = carveAdd(t, angleW, fracHit);
+  const fd = carveFallDir(t);
+  t.fallDir = fd ? [fd[0], fd[1]] : [ux, uz];
+  const frac = 1 - clamp(t.hp / t.hpMax, 0, 1);
+  /* 파인 면 표면에서 조각이 튀어나오게: 그 방향 파임 깊이만큼 안쪽으로 들어간 위치 */
+  const deepK = 1 - carve.depth * 0.94;
+  const surfR = cfg.r * sc * deepK;
+  const ny = t.y + cfg.y * sc;
+  const surfX = t.x + nx * surfR, surfZ = t.z + nz * surfR;
+  const hop = 1.0 + 0.25 * frac + 0.5 * carve.depth;
+  spawnChips(surfX, ny, surfZ, 12, nx, nz, 1.3 * hop, t.type);
+  spawnShavings(surfX, ny, surfZ, 4, nx, nz, 1.15 * hop, t.type);
   for (let i = 0; i < 16; i++) {
     const a = Math.random() * TAU, sp = 0.5 + Math.random() * 1.9;
     dustPool.spawn(surfX, ny + (Math.random() - 0.5) * 0.18, surfZ,
@@ -7274,13 +7767,11 @@ function applyTreeDamage(t, dmg) {
 }
 function fellTree(t) {
   t.state = 'falling'; t.fallT = 0; t.shake = 0;
-  const m = treeNotches.get(t.id);
-  if (m) { scene.remove(m); treeNotches.delete(t.id); }
   const cfg = NOTCH_CFG[t.type] || NOTCH_CFG[0];
   const nx = t.fallDir ? -t.fallDir[0] : 0, nz = t.fallDir ? -t.fallDir[1] : 1;
   const fx = t.x + nx * cfg.r * t.scale, fz = t.z + nz * cfg.r * t.scale, fy = t.y + cfg.y * t.scale;
-  spawnChips(fx, fy, fz, 18, nx, nz, 1.5);
-  spawnShavings(fx, fy, fz, 8, nx, nz, 1.45);
+  spawnChips(fx, fy, fz, 22, nx, nz, 1.6, t.type);
+  spawnShavings(fx, fy, fz, 10, nx, nz, 1.5, t.type);
   /* v12: 찌지직 갈라짐 + 하강 바람 + 나뭇잎 와르르 (쓰러지는 0.78초에 맞춤) */
   Sfx.fall(0.78);
   if (targetTree === t) targetTree = null;
@@ -7315,11 +7806,11 @@ function updateTrees(dt) {
         markFelled(tr.id); saveDirty = true;
         Sfx.thud();
         Sfx.leavesRustle(0.6, 0.6, 0.03);   /* v12: 땅에 닿은 뒤 잎사귀 바스락 잔향 */
-        spawnChips(tr.x + (tr.fallDir ? tr.fallDir[0] * 1.4 : 0), tr.y + 0.6, tr.z + (tr.fallDir ? tr.fallDir[1] * 1.4 : 0), 12, 0, 1, 0);
+        spawnChips(tr.x + (tr.fallDir ? tr.fallDir[0] * 1.4 : 0), tr.y + 0.6, tr.z + (tr.fallDir ? tr.fallDir[1] * 1.4 : 0), 14, 0, 1, 0.4, tr.type);
         spawnLogsFor(tr);
+        carveClear(tr);     /* v13.3: 파임 버킷 초기화 후 그루터기 단면 생성 */
+        showStump(tr);
         saveGame();   /* v12: 나무가 쓰러져 통나무가 떨어지면 바로 저장 */
-        const m = treeNotches.get(tr.id);
-        if (m) { scene.remove(m); treeNotches.delete(tr.id); }
       }
     } else if (tr.state === 'lying') {
       tr.lieAge += dt;
@@ -7389,34 +7880,38 @@ function cartAim() {
   const plx = (dx * c - dz * sn) / sc, plz = (dx * sn + dz * c) / sc;
   return { v: v, handle: probe(H), bed: probe(B), H: H, B: B, plx: plx, plz: plz };
 }
-/* 수레 E(넣기/꺼내기·트럭 탑승) 전용 프롬프트 (v12: E는 절대 수레를 끌거나 놓지 않는다) */
-function cartInteractionPrompt() {
-  if (state.mode !== 'play' || state.shopOpen || state.joyEditOpen || state.driving || state.cartPulling) return null;
-  const tier = state.carry; if (tier < 2) return null;
-  const a = cartAim(); if (!a) return null;
+/* v13.3: E 상호작용 후보 — 수레/트럭(넣기·꺼내기·탑승) 후보를 상태와 함께 돌려준다 */
+function cartInteractionCandidates() {
+  const out = [];
+  if (state.mode !== 'play' || state.shopOpen || state.joyEditOpen || state.driving || state.cartPulling) return out;
+  const tier = state.carry; if (tier < 2) return out;
+  const a = cartAim(); if (!a) return out;
   const v = a.v, ios = v.ios;
   /* v12: 픽업 트럭 — 운전석 문 근처에서 E 탑승 (끄는 수레가 아니다) */
   if (v.isTruck) {
     const door = a.handle;
-    /* v12: 운전석(왼쪽) 문 옆 — 트럭 로컬 좌표로 왼쪽 문 구역에 서서 가까이 있을 때만 탑승 */
     const inDoorZone = a.plx < -0.45 && a.plz > -1.5 && a.plz < 0.34 && door.hd < 2.6 && (door.dot > -0.15 || door.hd < 1.2);
-    if (inDoorZone) return { kind: 'truckDrive', txt: '트럭 탑승', btn: '탑승' };
+    if (inDoorZone) out.push({ kind: 'truckDrive', txt: '트럭 탑승', btn: '탑승', pt: a.H, rank: 1, dist: door.hd, _tag: 'truckDoor' });
     if (a.bed.hd < ios.bed.r && a.bed.dot > 0.40) {
       const cl = state.cartLogs || 0, cm = cartCap();
       const held = handTotal();
-      if (held >= 1 && cl < cm) return { kind: 'cartPut', txt: '짐칸에 넣기 (1개 · ' + cl + '/' + cm + ')', btn: '넣기' };
-      if (held === 0 && cl > 0) return { kind: 'cartTake', txt: '짐칸에서 꺼내기 (' + Math.min(cl, handCap()) + '개)', btn: '꺼내기' };
+      if (held >= 1 && cl < cm) out.push({ kind: 'cartPut', txt: '짐칸에 넣기 (1개 · ' + cl + '/' + cm + ')', btn: '넣기', pt: a.B, rank: 1.4, dist: a.bed.hd, _tag: 'truckBed' });
+      else if (held === 0 && cl > 0) out.push({ kind: 'cartTake', txt: '짐칸에서 꺼내기 (' + Math.min(cl, handCap()) + '개)', btn: '꺼내기', pt: a.B, rank: 1.4, dist: a.bed.hd, _tag: 'truckBed' });
     }
-    return null;
+    return out;
   }
   /* 세워 둔 수레 적재함: E = 손에서 1개 넣기 / 빈손이면 들 수 있는 만큼 꺼내기 (끌기/놓기는 cartPullPrompt 담당) */
   if (a.bed.hd < ios.bed.r && a.bed.dot > 0.35) {
     const cl = state.cartLogs || 0, cm = cartCap();
     const held = handTotal();
-    if (held >= 1 && cl < cm) return { kind: 'cartPut', txt: '수레에 넣기 (1개 · ' + cl + '/' + cm + ')', btn: '넣기' };
-    if (held === 0 && cl > 0) return { kind: 'cartTake', txt: '수레에서 꺼내기 (' + Math.min(cl, handCap()) + '개)', btn: '꺼내기' };
+    if (held >= 1 && cl < cm) out.push({ kind: 'cartPut', txt: '수레에 넣기 (1개 · ' + cl + '/' + cm + ')', btn: '넣기', pt: a.B, rank: 1.4, dist: a.bed.hd, _tag: 'cartBed' });
+    else if (held === 0 && cl > 0) out.push({ kind: 'cartTake', txt: '수레에서 꺼내기 (' + Math.min(cl, handCap()) + '개)', btn: '꺼내기', pt: a.B, rank: 1.4, dist: a.bed.hd, _tag: 'cartBed' });
   }
-  return null;
+  return out;
+}
+function cartInteractionPrompt() {
+  const list = cartInteractionCandidates();
+  return list.length ? list[0] : null;
 }
 /* v12: 수레 끌기/놓기(F · 전용 버튼) 프롬프트 — E 넣기/꺼내기와 완전히 분리 */
 function cartPullPrompt() {
@@ -7431,19 +7926,77 @@ function cartPullPrompt() {
   if (atHandleSpot || a.bed.hd < ios.bed.r + 1.6 || a.handle.hd < 4.2) return { kind: 'cartPull', txt: '수레 끌기', btn: '끌기' };
   return null;
 }
+/* v13.3: 크로스헤어(화면 중심 0,0) 기준 NDC 각거리 계산 — 가운데 점에 가까운 대상이 E 우선 */
+const _itV = new T.Vector3(), _itF = new T.Vector3();
+function interactCandidates() {
+  const out = [];
+  if (state.mode !== 'play' || state.shopOpen || state.joyEditOpen) return out;
+  if (state.driving || state.cartPulling) return out;
+  const s = activeStage();
+  const p = state.player;
+  const canCarry = (handFree() + jigeFree()) > 0;
+  const holding = handTotal() > 0;
+  /* 1) 건설 패드: 손에 통나무가 있고 자리가 있으면 놓기 후보. 패드 위에 서 있으면 중앙 소폭(0.30) 우선 */
+  if (s && holding && placeRoom() > 0 && nearFrame()) {
+    out.push({ kind: 'place', txt: '통나무 놓기 (' + state.deposited + '/' + s.need + ')', btn: '놓기', pt: { x: s.x, y: s.y + 0.45, z: s.z }, rank: 0, dist: Math.hypot(s.x - p.x, s.z - p.z), _padCushion: 0.30 });
+  }
+  /* 2) 수레·트럭 상호작용 후보 */
+  const ci = cartInteractionCandidates();
+  for (let i = 0; i < ci.length; i++) out.push(ci[i]);
+  /* 3) 바닥 통나무 후보 */
+  if (canCarry) {
+    const pk = pickupCandidates();
+    for (let i = 0; i < pk.length; i++) {
+      const c = pk[i];
+      out.push({ kind: 'pick', txt: '통나무 줍기', btn: '줍기', pt: { x: c.pk.x, y: c.pk.y, z: c.pk.z }, rank: 2, dist: c.d, logId: c.pk.id });
+    }
+  }
+  if (!out.length) return out;
+  camera.updateMatrixWorld();
+  camera.getWorldDirection(_itF);
+  const camX = p.x, camY = p.gy + 1.7, camZ = p.z;
+  for (let i = 0; i < out.length; i++) {
+    const c = out[i];
+    _itV.set(c.pt.x - camX, c.pt.y - camY, c.pt.z - camZ);
+    const front = _itV.x * _itF.x + _itV.y * _itF.y + _itV.z * _itF.z;
+    c.front = +front.toFixed(3);
+    c.ang = 99; c.inView = false;
+    if (front > 0.02) {
+      _itV.set(c.pt.x, c.pt.y, c.pt.z).project(camera);
+      c.ndc = { x: +_itV.x.toFixed(3), y: +_itV.y.toFixed(3), z: +_itV.z.toFixed(3) };
+      c.ang = Math.hypot(_itV.x, _itV.y);
+      c.inView = Math.abs(_itV.x) <= 1.0 && Math.abs(_itV.y) <= 1.0 && _itV.z > -1 && _itV.z < 1;
+    } else {
+      c.ndc = null;
+    }
+    if (c.kind === 'place' && c._padCushion !== undefined) {
+      if (c.inView) c.ang = Math.min(c.ang, c._padCushion);
+      else { c.inView = true; c.ang = c._padCushion; c.soft = true; }   /* 패드 위에 서서 다른 곳을 봐도 놓기 후보로 은근히 경쟁 */
+    }
+  }
+  return out;
+}
+function pickInteractTarget(list) {
+  if (!list || !list.length) return null;
+  const inView = [];
+  for (let i = 0; i < list.length; i++) if (list[i].inView) inView.push(list[i]);
+  if (inView.length) {
+    inView.sort((a, b) => (a.ang - b.ang) || (a.dist - b.dist));
+    return inView[0];
+  }
+  /* 조준된 대상이 하나도 없을 때만: 기존 우선순위(패드 → 수레 → 통나무) + 거리 폴백 */
+  const arr = list.slice();
+  arr.sort((a, b) => (a.rank - b.rank) || (a.dist - b.dist));
+  return arr[0];
+}
 /* 지금 E(또는 줍기/놓기·넣기/꺼내기 버튼)가 무엇을 하는지 — 끌기/놓기는 cartPullPrompt 담당 */
 function computePrompt() {
   if (state.mode !== 'play' || state.shopOpen || state.joyEditOpen) return null;
   if (state.driving) return { kind: 'truckExit', txt: '트럭에서 내리기', btn: '내리기' };
   if (state.cartPulling) return null;   /* 끌고 있는 동안은 놓기(F)만 — 줍기/놓기 안내와 섞지 않는다 */
-  const s = activeStage();
-  if (s && handTotal() > 0 && placeRoom() > 0 && nearFrame())
-    return { kind: 'place', txt: '통나무 놓기 (' + state.deposited + '/' + s.need + ')', btn: '놓기' };
-  const cp = cartInteractionPrompt();
-  if (cp) return cp;
-  if ((handFree() + jigeFree()) > 0 && pickupCandidates().length)
-    return { kind: 'pick', txt: '통나무 줍기', btn: '줍기' };
-  return null;
+  const t = pickInteractTarget(interactCandidates());
+  if (!t) return null;
+  return { kind: t.kind, txt: t.txt, btn: t.btn };
 }
 function pickUpNearby() {
   const hFree = handFree(), jFree = jigeFree();
@@ -8239,8 +8792,8 @@ function apiTotals() {
 }
 
 window.ISLAND_LUMBER = {
-  version: '13.2.0',
-  build: 'v13.2',
+  version: '13.3.0',
+  build: 'v13.3',
   data: {
     ISLANDS: ISLANDS.map((i) => ({ key: i.key, name: i.name, cx: i.cx, cz: i.cz, R: i.R })),
     TREE_TYPES: TREE_TYPES.map((t) => ({ key: t.key, name: t.name, logs: t.logs, hp: t.hp, island: t.island, count: t.count })),
@@ -8308,6 +8861,12 @@ window.ISLAND_LUMBER = {
   placeLogs: placeCarried,
   dropLog() { return dropOneLog(); },
   actionPrompt() { return computePrompt(); },   /* v10: 이름 변경(정적 스캐너가 window.prompt 호출로 오인하지 않게) */
+  interactInfo() {
+    const list = interactCandidates();
+    const cands = list.map((c) => ({ kind: c.kind, tag: c._tag || c.kind, ang: +c.ang.toFixed(3), inView: !!c.inView, soft: !!c.soft, front: c.front, ndc: c.ndc, dist: +c.dist.toFixed(3), logId: c.logId }));
+    const t = pickInteractTarget(list);
+    return { prompt: computePrompt(), chosen: t ? { kind: t.kind, tag: t._tag || t.kind, ang: +t.ang.toFixed(3), logId: t.logId } : null, candidates: cands };
+  },
   /* v13.2: 건물·차량 충돌 / 조이스틱 위치 설정 검증용 API */
   collisionInfo() {
     const cols = activeObstacleColliders();
@@ -8392,9 +8951,47 @@ window.ISLAND_LUMBER = {
     return allTrees.map((t) => ({ id: t.id, type: t.type, key: TREE_TYPES[t.type].key, x: t.x, y: t.y, z: t.z, logs: t.logs, scale: t.scale, state: t.state, hp: t.hp, fallT: t.fallT, fallDir: (t.state === 'falling' || t.state === 'lying') ? t.fallDir.slice() : null }));
   },
   notches() {
+    /* v13.3: 고정 V홈 메시 대신 실제 다방향 파임 버킷 상태를 돌려준다 (이전 이름 호환) */
+    return carvedTrees();
+  },
+  /* v13.3: 다방향 나무 파임 검증 API */
+  carveInfo(id) {
+    if (id === undefined || id === null) return carvedTrees().map((x) => { const t = allTrees.find((y) => y.id === x.id); return t ? carveApiInfo(t) : x; });
+    const t = allTrees.find((x) => x.id === id);
+    if (!t) return null;
+    return carveApiInfo(t);
+  },
+  carveConfig() {
+    return {
+      buckets: CARVE_N, max: CARVE_MAX, ht: CARVE_HT, hb: CARVE_HB, hh: CARVE_HH,
+      wood: WOOD_PAL.map((p) => ({ sap: '#' + ('000000' + p.sap.toString(16)).slice(-6), heart: '#' + ('000000' + p.heart.toString(16)).slice(-6), ringF: p.ringF, ringAmp: p.ringAmp, hLo: p.hLo, hHi: p.hHi, gain: p.gain })),
+      cut: TREE_TYPES.map((tt, ti) => ({ key: tt.key, y: NOTCH_CFG[ti].y, top: NOTCH_CFG[ti].h * CARVE_HT, bot: NOTCH_CFG[ti].h * CARVE_HB, hinge: +(NOTCH_CFG[ti].y - NOTCH_CFG[ti].h * CARVE_HH).toFixed(4), r0: NOTCH_CFG[ti].r })),
+      stump: STUMP_CFG.map((sc) => ({ hs: sc.hs, rTop: +sc.rTop.toFixed(3), rBot: +sc.rBot.toFixed(3) })),
+    };
+  },
+  /* 테스트용: 지정한 나무에 현재 플레이어 방향으로 데미지를 준다 */
+  debugHit(id, dmg) {
+    const t = allTrees.find((x) => x.id === id);
+    if (!t || t.state !== 'up') return null;
+    applyTreeDamage(t, dmg === undefined ? TOOL_DMG[state.tool] : +dmg);
+    return carveApiInfo(t);
+  },
+  debugHitAt(id, px, pz, dmg) {
+    const t = allTrees.find((x) => x.id === id);
+    if (!t || t.state !== 'up') return null;
+    const ox = state.player.x, oz = state.player.z;
+    state.player.x = px; state.player.z = pz;
+    applyTreeDamage(t, dmg === undefined ? TOOL_DMG[state.tool] : +dmg);
+    state.player.x = ox; state.player.z = oz;
+    return carveApiInfo(t);
+  },
+  stumpInfo() {
     const out = [];
-    for (const [id, m] of treeNotches) out.push({ id, visible: m.visible, x: m.position.x, y: m.position.y, z: m.position.z, rotY: m.rotation.y, sx: m.scale.x, sy: m.scale.y, sz: m.scale.z });
-    return out;
+    for (const t of allTrees) if (t.stumpShown) out.push({ id: t.id, type: t.type, key: TREE_TYPES[t.type].key, x: +t.x.toFixed(3), y: +t.y.toFixed(3), z: +t.z.toFixed(3), scale: t.scale, hs: +(STUMP_CFG[t.type].hs * t.scale).toFixed(3), rotY: t.rotY });
+    return { count: out.length, meshes: stumpSideMeshes.length + stumpTopMeshes.length, list: out };
+  },
+  carveShaderInfo() {
+    return carveUniforms.map((u, i) => ({ i: i, key: TREE_TYPES[i].key, diag: u && u._diag ? u._diag : null, uCutY: u ? +u.uCutY.value.toFixed(3) : null, uR0: u ? +u.uR0.value.toFixed(3) : null, ringF: u ? u.uRingF.value : null, uYh: u ? +u.uYh.value.toFixed(3) : null, uYtop: u ? +u.uYtop.value.toFixed(3) : null, uYbot: u ? +u.uYbot.value.toFixed(3) : null, uTaper: u ? +u.uTaper.value.toFixed(4) : null }));
   },
   pads() { return STAGES.map((s) => ({ name: s.name, x: s.x, y: s.y, z: s.z, need: s.need, reward: s.reward })); },
   landmarksState() { return landmarks.map((lm, i) => ({ i, name: STAGES[i].name, visible: lm.group.visible, building: lm.building, buildT: lm.buildT, scaleX: lm.group.scale.x, scaleY: lm.group.scale.y, baseScale: lm.baseScale, baseX: lm.baseX, debug: lm.debug ? lm.debug() : null })); },
@@ -8579,7 +9176,7 @@ window.ISLAND_LUMBER = {
     return { chipsActive, fwActive, splashActive, restPickups, flyingPickups };
   },
   localStorageRaw() { try { return localStorage.getItem(SAVE_KEY); } catch (e) { return null; } },
-  _internals: { scene, camera, renderer, Sfx, swing, vmScene, vmCam, vmRoot, vmPivot, toolHolder, vmHand, carryStack, vmCarryGroup, carryLogObjs, armGroup, jigeGroup, jigeLogObjs, vehicleRoot, VEHICLES, treeGeos, treeFoliageGeos, treeTrunkMats, treeFoliageMats, typeLeafMeshes, leafCardGeos, leafCardMats, allTrees, terrainMat, terrainUniforms, waterUniforms, grassUniforms, grassZones, grassMeshes, mouseEdge, updateViewmodel, updateGhost, ghosts, landmarks },
+  _internals: { scene, camera, renderer, Sfx, swing, vmScene, vmCam, vmRoot, vmPivot, toolHolder, vmHand, carryStack, vmCarryGroup, carryLogObjs, armGroup, jigeGroup, jigeLogObjs, vehicleRoot, VEHICLES, treeGeos, treeFoliageGeos, treeTrunkMats, treeFoliageMats, typeLeafMeshes, leafCardGeos, leafCardMats, allTrees, terrainMat, terrainUniforms, waterUniforms, grassUniforms, grassZones, grassMeshes, mouseEdge, updateViewmodel, updateGhost, ghosts, landmarks, carveUniforms, carveData, stumpSideMeshes, stumpTopMeshes },
 };
 
 /* ---------- 부트 ---------- */
