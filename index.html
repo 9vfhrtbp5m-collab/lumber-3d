@@ -4709,7 +4709,7 @@ function attemptBuy(sec, idx) {
   let cartBought = false;
   if (sec === 'tool') { state.tool = idx; setViewTool(idx); }
   else if (sec === 'carry') {
-    /* v12: 손·지게·이전 적재함의 통나무를 합쳐 새 구성에 맞춰 나눠 담는다 (손 우선, 나머지 새 적재함) */
+    /* v12: 새 수레·트럭은 항상 빈 상태(0개)로 나오고, 기존 지게·수레 초과분은 발밑 바닥에 안전하게 내려놓는다 (통나무 유실 0) */
     const total = handTotal() + (state.cartLogs || 0);
     state.carry = idx;
     state.jigeLogs = 0; state.driving = false; state.driveSpeed = 0; state.driveSteer = 0;
@@ -4720,7 +4720,16 @@ function attemptBuy(sec, idx) {
     } else {
       state.carried = Math.min(handCap(), total);
       const rest = Math.max(0, total - state.carried);
-      state.cartLogs = Math.min(CARRY_CAP[idx], rest);
+      state.cartLogs = 0;
+      const p = state.player;
+      for (let k = 0; k < rest; k++) {
+        const ang = (p.yaw || 0) + Math.PI + (k - (rest - 1) * 0.5) * 0.45;
+        const rr = 1.15 + (k % 3) * 0.28;
+        const lx = p.x + Math.sin(ang) * rr, lz = p.z + Math.cos(ang) * rr;
+        const gg = groundAt(lx, lz);
+        const ly = gg ? gg.y : p.y;
+        spawnPickup(lx, ly + 0.55, lz, ly, Math.sin(ang) * 0.5, 1.4, Math.cos(ang) * 0.5);
+      }
       state.cartHasSaved = false; state.cartTier = -1;
       placeCartForTier(idx, false);
       cartBought = true;
