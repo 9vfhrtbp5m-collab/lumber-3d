@@ -306,6 +306,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
       <div id="titleBtns">
         <button id="btnContinue" class="big-btn primary" type="button">이어하기</button>
         <button id="btnNew" class="big-btn" type="button">새 게임</button>
+        <button id="btnCheat" class="big-btn" type="button" style="background:rgba(255,211,92,.22);border-color:rgba(255,215,94,.6);color:#ffe9a8;">치트 모드</button>
       </div>
       <div id="saveSummary"></div>
       <div id="titleTips">
@@ -4843,6 +4844,7 @@ function closeConfirmNew() {
 if (ui.btnConfirmCancel) ui.btnConfirmCancel.addEventListener('click', () => { closeConfirmNew(); try { Sfx.click(); } catch (e) {} });
 if (ui.btnConfirmNew) ui.btnConfirmNew.addEventListener('click', () => {
   closeConfirmNew();
+  if (window.__setCheatMode) window.__setCheatMode(false);
   try { Sfx.ensure(); Sfx.click(); } catch (e) {}
   try { startGame(false); } catch (err) { if (window.__showErr) window.__showErr('START: ' + (err && err.message ? err.message : err)); }
 });
@@ -4856,6 +4858,7 @@ function bindStartTap(el, fromSave) {
     try { Sfx.ensure(); Sfx.click(); } catch (err) {}
     /* v12: 진행 저장 데이터가 있으면 새 게임을 누를 때 한 번 더 확인 (인페이지 모달) */
     if (!fromSave && readSave()) { openConfirmNew(); return; }
+    if (window.__setCheatMode) window.__setCheatMode(false);
     try { startGame(fromSave); } catch (err) { if (window.__showErr) window.__showErr('START: ' + (err && err.message ? err.message : err)); }
   };
   el.addEventListener('click', run);
@@ -4863,6 +4866,20 @@ function bindStartTap(el, fromSave) {
 }
 bindStartTap(ui.btnNew, false);
 bindStartTap(ui.btnContinue, true);
+const btnCheatTitle = document.getElementById('btnCheat');
+if (btnCheatTitle) {
+  const runCheat = (e) => {
+    const now = Date.now();
+    if (now - lastStartTap < 350) return;
+    lastStartTap = now;
+    try { if (e && e.cancelable) e.preventDefault(); } catch (err) {}
+    try { Sfx.ensure(); Sfx.click(); } catch (err) {}
+    if (window.__setCheatMode) window.__setCheatMode(true);
+    try { startGame(false); } catch (err) { if (window.__showErr) window.__showErr('START: ' + (err && err.message ? err.message : err)); }
+  };
+  btnCheatTitle.addEventListener('click', runCheat);
+  btnCheatTitle.addEventListener('touchend', runCheat, { passive: false });
+}
 
 /* ---------- 엔딩 ---------- */
 function showEnding() {
@@ -5513,6 +5530,7 @@ function getNotch(t) {
 }
 const IS_1HIT_PARAM = /[?&]1hit=1\b/.test(location.search);
 const IS_CHEAT_PARAM = /[?&]cheat=1\b/.test(location.search);
+let cheatMode = IS_CHEAT_PARAM;
 let cheatOneHit = IS_1HIT_PARAM || IS_CHEAT_PARAM;
 let cheatOneLog = IS_CHEAT_PARAM;
 function applyTreeDamage(t, dmg) {
@@ -6769,18 +6787,24 @@ function boot() {
   window.addEventListener('orientationchange', () => setTimeout(resize, 150));
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
   requestAnimationFrame(frame);
-  /* 테스트 치트 바 (?cheat=1 접속 시에만 표시) */
+  /* 테스트 치트 바 (타이틀 '치트 모드' 버튼 또는 ?cheat=1 접속 시에만 표시) */
   (function initCheatBar() {
     const bar = document.getElementById('cheatBar');
-    if (!bar || !IS_CHEAT_PARAM) return;
-    bar.classList.add('enabled');
+    if (!bar) return;
     const bMoney = document.getElementById('btnCheatMoney');
     const bLog = document.getElementById('btnCheatOneLog');
     const bHit = document.getElementById('btnCheatOneHit');
     function syncCheatBtns() {
+      bar.classList.toggle('enabled', cheatMode);
       if (bLog) { bLog.textContent = '1개 완성 ' + (cheatOneLog ? 'ON' : 'OFF'); bLog.classList.toggle('on', cheatOneLog); }
       if (bHit) { bHit.textContent = '한 방 컷 ' + (cheatOneHit ? 'ON' : 'OFF'); bHit.classList.toggle('on', cheatOneHit); }
     }
+    window.__setCheatMode = (on) => {
+      cheatMode = !!on;
+      cheatOneHit = !!on || IS_1HIT_PARAM;
+      cheatOneLog = !!on;
+      syncCheatBtns();
+    };
     if (bMoney) bMoney.addEventListener('click', (e) => {
       e.stopPropagation();
       state.money += 10000;
