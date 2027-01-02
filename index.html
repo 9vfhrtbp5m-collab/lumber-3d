@@ -312,7 +312,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
       <div id="titleTips">
         <div class="tip-desk">WASD 이동 · 마우스로 둘러보기 · 클릭/Space 베기 · E 줍기/놓기·수레 끌기/놓기·적재함 넣기/꺼내기·트럭 탑승/하차 · Q 한 개 내려놓기 · B 상점 · M 소리 · F 전체화면</div>
         <div class="tip-touch">왼쪽 스틱 이동 · 화면 드래그로 둘러보기 · 베기 / 줍기·끌기·넣기·탑승 버튼 / 내려놓기 버튼</div>
-        <div>숲길 이정표 &amp; 쉼터 → 통나무 징검다리 → … → 천공의 누각, 10단계 대건설! 손에 드는 개수는 [힘] 업그레이드(기본 3 → 최대 10), 수레·트럭은 적재함 용량(지게 +5 → 12 → 20 → 32 → 50). 손에 든 건 적재함 E로 1개씩 넣고, 빈손이면 들 수 있는 만큼 한 번에 꺼내기 · 픽업 트럭은 운전석 E로 올라타 직접 운전!</div>
+        <div>숲길 이정표 &amp; 쉼터 → 통나무 징검다리 → … → 천공의 누각, 10단계 대건설! 손에 드는 개수는 [힘] 업그레이드(기본 3 → 최대 10), 수레·트럭은 적재함 용량(지게 +3 → 12 → 20 → 32 → 50). 손에 든 건 적재함 E로 1개씩 넣고, 빈손이면 들 수 있는 만큼 한 번에 꺼내기 · 픽업 트럭은 운전석 E로 올라타 직접 운전!</div>
       </div>
     </div>
     <button id="btnRotTitle" class="hbtn hidden" type="button">가로</button>
@@ -493,9 +493,9 @@ const STAGES = [
 
 /* v12: 손 용량(handCap)은 오직 [힘] 업그레이드로만 늘어난다 — 수레/트럭 적재함과 분리 */
 const HAND_CAP = [3, 4, 5, 6, 8, 10];      /* 힘 Lv.1~6 손에 드는 통나무 수 */
-const JIGE_CAP = 5;                         /* 나무 지게: 등에 추가로 메는 5개 */
+const JIGE_CAP = 3;                         /* 나무 지게: 등에 추가로 메는 3개 (기본 손 3 + 지게 3 = 6) */
 /* v10: 맨손 → 나무 지게 → 나무 손수레 → 철제 카트 → 대형 수레 → 픽업 트럭 (운반 비용 합 15,000원) */
-const CARRY_CAP = [3, 5, 12, 20, 32, 50];   /* 수레·트럭 적재함 용량 (Tier 2~5 에서 사용) */
+const CARRY_CAP = [3, 3, 12, 20, 32, 50];   /* 수레·트럭 적재함 용량 (Tier 2~5 에서 사용) */
 const MAGNET_R = [3.4, 5.0, 6.0, 8.0, 10.5, 14.5];
 const SAVE_CARRY_V = 2;   /* v10 저장의 운반 단계 인코딩 버전 */
 /* v5: 수동 줍기 / 수동 놓기 범위 */
@@ -517,7 +517,7 @@ const SHOP = {
   ] },
   carry: { title: '운반', sub: '수레·트럭 적재함 용량 — 손 개수는 [힘]으로! 손에 든 건 E로 1개씩 넣고, 빈손이면 가득 꺼내기', total: 15000, items: [
     { name: '맨손',        cost: 0,    desc: '두 손에 들고 다님 · 손 개수는 [힘] (기본 3개)' },
-    { name: '나무 지게',   cost: 120,  desc: '등에 5개 추가 적재 · 손은 그대로 자유롭게 사용' },
+    { name: '나무 지게',   cost: 120,  desc: '등에 3개 추가 적재 · 기본 손 3개와 합쳐 총 6개' },
     { name: '나무 손수레', cost: 520,  desc: '적재함 12개 · 손잡이 E 끌기 · 손에 든 건 적재함 E로 1개씩' },
     { name: '철제 카트',   cost: 1600, desc: '적재함 20개 · 손잡이 E 끌기 · 빈손으로 적재함 E → 가득 꺼내기' },
     { name: '대형 수레',   cost: 3800, desc: '적재함 32개 · 커다란 4바퀴 마차 · 손잡이 E 끌기 · 적재함 E 넣기/꺼내기' },
@@ -3836,7 +3836,7 @@ function updateCarryStack(dt, t) {
     vmCarryGroup.scale.setScalar(sc * (1 + 0.07 * carryStackPulse));
   }
   if (armGroup.visible !== (n > 0)) armGroup.visible = n > 0;
-  if (jigeGroup.visible !== isJige) jigeGroup.visible = isJige;
+  jigeGroup.visible = false;   /* 등에 멘 지게는 1인칭 시야에서 가리지 않게 숨김 */
   if (isJige) {
     const jn = Math.min(state.jigeLogs || 0, JIGE_CAP);
     for (let i = 0; i < jigeLogObjs.length; i++) {
