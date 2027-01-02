@@ -518,9 +518,9 @@ const SHOP = {
   carry: { title: '운반', sub: '수레·트럭 적재함 용량 — 손 개수는 [힘]으로! 손에 든 건 E로 1개씩 넣고, 빈손이면 가득 꺼내기', total: 15000, items: [
     { name: '맨손',        cost: 0,    desc: '두 손에 들고 다님 · 손 개수는 [힘] (기본 3개)' },
     { name: '나무 지게',   cost: 120,  desc: '등에 3개 추가 적재 · 기본 손 3개와 합쳐 총 6개' },
-    { name: '나무 손수레', cost: 520,  desc: '적재함 12개 · 손잡이 E 끌기 · 손에 든 건 적재함 E로 1개씩' },
-    { name: '철제 카트',   cost: 1600, desc: '적재함 20개 · 손잡이 E 끌기 · 빈손으로 적재함 E → 가득 꺼내기' },
-    { name: '대형 수레',   cost: 3800, desc: '적재함 32개 · 커다란 4바퀴 마차 · 손잡이 E 끌기 · 적재함 E 넣기/꺼내기' },
+    { name: '나무 손수레', cost: 520,  desc: '적재함 12개 · F 끌기/놓기 · E 넣기(1개)/꺼내기(가득)' },
+    { name: '철제 카트',   cost: 1600, desc: '적재함 20개 · F 끌기/놓기 · E 넣기(1개)/꺼내기(가득)' },
+    { name: '대형 수레',   cost: 3800, desc: '적재함 32개 · 커다란 4바퀴 마차 · F 끌기/놓기 · E 넣기/꺼내기' },
     { name: '픽업 트럭',   cost: 8960, desc: '짐칸 50개 · 운전석 E 탑승해 직접 운전! · 짐칸 E 넣기/꺼내기' },
   ] },
   str: { title: '힘', sub: '손으로 한 번에 드는 통나무 개수 증가 (공격력과는 무관)', total: 12500, costs: [100, 400, 1500, 4000, 6500] },
@@ -4929,7 +4929,7 @@ function updateHud() {
 function updateActionPrompt() {
   const pr = computePrompt();
   if (pr) {
-    ui.actKey.textContent = state.touch ? pr.btn : 'E';
+    ui.actKey.textContent = state.touch ? pr.btn : ((pr.kind === 'cartPull' || pr.kind === 'cartPark') ? 'F' : 'E');
     ui.actTxt.textContent = pr.txt;
     ui.actPill.classList.add('show');
     ui.actPill.classList.remove('pick', 'place', 'cartPull', 'cartPark', 'cartPut', 'cartTake', 'truckDrive', 'truckExit');
@@ -5043,7 +5043,7 @@ function attemptBuy(sec, idx) {
   else if (sec === 'str') state.str = idx;
   else if (sec === 'spd') state.spd = idx;
   Sfx.buy();
-  if (cartBought) toast(label + ' 구매 완료! · ' + (idx === 5 ? '운전석 E 탑승해 직접 운전!' : '손잡이 E 끌기 / 적재함 E 넣기·꺼내기'), 3400);
+  if (cartBought) toast(label + ' 구매 완료! · ' + (idx === 5 ? '운전석 E 탑승해 직접 운전!' : 'F 끌기/놓기 · E 넣기/꺼내기'), 3400);
   else toast(label + ' 구매 완료!');
   if (state.shopOpen) renderShop();
   updateHud(); saveGame();
@@ -5559,6 +5559,8 @@ window.addEventListener('keydown', (e) => {
   } else if (nk === 'm') {
     if (!e.repeat) toggleSound();
   } else if (nk === 'f') {
+    if (!e.repeat && state.mode === 'play' && !state.shopOpen) doCartPullToggle();
+  } else if (nk === 'v') {
     if (!e.repeat && btnFullEl) btnFullEl.click();
   } else if (c === 'Escape') {
     if (confirmNewOpen) closeConfirmNew();
@@ -6078,22 +6080,20 @@ function cartInteractionPrompt() {
     return null;
   }
   if (state.cartPulling) {
-    /* 끌고 있는 중: 앞의 수레 쪽을 보면 E · 수레 놓기 */
-    const look = (a.handle.hd < 5.2 && a.handle.dot > 0.20) || (a.bed.hd < 5.2 && a.bed.dot > 0.20);
-    if (look) return { kind: 'cartPark', txt: '수레 놓기', btn: '놓기' };
-    return null;
+    /* 끌고 있는 중: F로 수레 놓기 */
+    return { kind: 'cartPark', txt: '수레 놓기', btn: '놓기' };
   }
-  /* 세워 둔 수레: 손잡이 자리에 바짝 서서 보면 '끌기', 적재함을 보면 '넣기/꺼내기' */
-  const sp = ios.spot;
-  const atHandleSpot = !!sp && a.plx > sp.x0 && a.plx < sp.x1 && a.plz > sp.z0 && a.plz < sp.z1;
-  const lookHandle = a.handle.dot > 0.10 || a.bed.dot > 0.10;
-  if (atHandleSpot && lookHandle) return { kind: 'cartPull', txt: '수레 끌기', btn: '끌기' };
-  if (a.bed.hd < ios.bed.r && a.bed.dot > 0.40) {
+  /* 세워 둔 수레: 적재함 E = 넣기/꺼내기, 손잡이/수레 근처 F = 끌기 */
+  if (a.bed.hd < ios.bed.r && a.bed.dot > 0.35) {
     const cl = state.cartLogs || 0, cm = cartCap();
     const held = handTotal();
-    if (held >= 1 && cl < cm) return { kind: 'cartPut', txt: '수레에 넣기 (1개 · ' + cl + '/' + cm + ')', btn: '넣기' };
-    if (held === 0 && cl > 0) return { kind: 'cartTake', txt: '수레에서 꺼내기 (' + Math.min(cl, handCap()) + '개)', btn: '꺼내기' };
+    if (held >= 1 && cl < cm) return { kind: 'cartPut', txt: '수레에 넣기 (1개 · ' + cl + '/' + cm + ' · F 끌기)', btn: '넣기' };
+    if (held === 0 && cl > 0) return { kind: 'cartTake', txt: '수레에서 꺼내기 (' + Math.min(cl, handCap()) + '개 · F 끌기)', btn: '꺼내기' };
+    return { kind: 'cartPull', txt: '수레 끌기', btn: '끌기' };
   }
+  const sp = ios.spot;
+  const atHandleSpot = !!sp && a.plx > sp.x0 && a.plx < sp.x1 && a.plz > sp.z0 && a.plz < sp.z1;
+  if (atHandleSpot || (a.handle.hd < 3.6 && a.handle.dot > 0.10)) return { kind: 'cartPull', txt: '수레 끌기', btn: '끌기' };
   return null;
 }
 /* 지금 E(또는 줍기/놓기 버튼)가 무엇을 하는지 */
@@ -6238,6 +6238,16 @@ function cartParkNow() {
   Sfx.click();
   saveDirty = true; saveGame(); updateActionPrompt();
   return true;
+}
+function doCartPullToggle() {
+  if (state.mode !== 'play' || state.shopOpen || state.driving) return false;
+  if (state.carry < 2 || state.carry === 5) return false;
+  Sfx.ensure();
+  if (state.cartPulling) return cartParkNow();
+  const a = cartAim();
+  if (a && (a.bed.hd < (a.v.ios.bed.r + 1.6) || a.handle.hd < 4.2)) return cartStartPull();
+  toast('수레 근처에서 F를 눌러 끌 수 있어요');
+  return false;
 }
 function doContextAction() {
   if (state.mode !== 'play' || state.shopOpen) return false;
