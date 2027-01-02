@@ -1996,18 +1996,16 @@ const _ax = new T.Vector3(), _yAxis = new T.Vector3(0, 1, 0), _tc = new T.Color(
 function updateTreeMatrix(tree) {
   const im = typeMeshes[tree.type]; if (!im) return;
   _tv.set(tree.x, tree.y, tree.z);
-  if (tree.state === 'up' || tree.state === 'falling') {
+  if (tree.state === 'up') {
     _tq.setFromAxisAngle(_yAxis, tree.rotY);
-    if (tree.shake > 0.01 && tree.state === 'up') {
+    if (tree.shake > 0.01) {
       _ax.set(tree.fallDir[1], 0, -tree.fallDir[0]).normalize();
       _tq2.setFromAxisAngle(_ax, Math.sin(tree.shakeT * 42) * 0.03 * tree.shake);
       _tq.premultiply(_tq2);
     }
-  } else if (tree.state === 'lying') {
+  } else if (tree.state === 'falling' || tree.state === 'lying') {
     const p = Math.min(1, tree.fallT);
-    let ang;
-    if (p < 0.85) ang = 1.5 * Math.pow(p / 0.85, 2);
-    else ang = 1.5 - 0.07 * Math.sin(((p - 0.85) / 0.15) * Math.PI);
+    const ang = 1.5 * Math.pow(p, 2.2);   /* 중력처럼 가속하며 부드럽게 쓰러짐 */
     _ax.set(tree.fallDir[1], 0, -tree.fallDir[0]).normalize();
     _tq.setFromAxisAngle(_ax, ang).multiply(_tq2.setFromAxisAngle(_yAxis, tree.rotY));
   } else {
@@ -5638,14 +5636,15 @@ function spawnLogsFor(t) {
 function updateTrees(dt) {
   for (const tr of allTrees) {
     if (tr.state === 'falling') {
-      tr.fallT += dt / 1.0;
+      tr.fallT += dt / 0.78;
       updateTreeMatrix(tr);
       if (tr.fallT >= 1) {
-        tr.state = 'lying'; tr.lieAge = 0; tr.lieScale = 1; tr.fallT = 1;
+        tr.state = 'gone'; tr.lieAge = 0; tr.lieScale = 0; tr.fallT = 1;
         updateTreeMatrix(tr);
         writeTreeShadow(tr);
         markFelled(tr.id); saveDirty = true;
         Sfx.thud();
+        spawnChips(tr.x + (tr.fallDir ? tr.fallDir[0] * 1.4 : 0), tr.y + 0.6, tr.z + (tr.fallDir ? tr.fallDir[1] * 1.4 : 0), 12, 0, 1, 0);
         spawnLogsFor(tr);
         saveGame();   /* v12: 나무가 쓰러져 통나무가 떨어지면 바로 저장 */
         const m = treeNotches.get(tr.id);
