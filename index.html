@@ -17,14 +17,14 @@
   --accent: #ffd35c;
 }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
-html,body{ margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#f3e2c6; color:var(--ink);
+html,body{ margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#d5dfdc; color:var(--ink);
   font-family:"Pretendard", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; touch-action:none; overscroll-behavior:none; }
 button{ font-family:inherit; border:none; background:none; color:inherit; cursor:pointer; padding:0; touch-action:manipulation; }
 .hidden{ display:none !important; }
 #errBanner{ position:fixed; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:9999; padding:8px 12px;
   border-radius:10px; background:rgba(120,18,18,.92); color:#fff; font-size:11px; line-height:1.4; white-space:pre-wrap; display:none; }
 
-#stage{ position:fixed; left:0; top:0; width:100vw; height:100vh; overflow:hidden; background:#f3e2c6; }
+#stage{ position:fixed; left:0; top:0; width:100vw; height:100vh; overflow:hidden; background:#d5dfdc; }
 /* v8: 플레이 중에는 마우스 포인터를 완전히 숨긴다(상점·타이틀·엔딩에서는 정상 복원) */
 #stage.playing:not(.shop-open):not(.ending), #stage.playing:not(.shop-open):not(.ending) *{ cursor:none !important; }
 #c{ display:block; position:absolute; left:0; top:0; width:100%; height:100%; outline:none; cursor:inherit; }
@@ -265,11 +265,23 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 .confirm-card .end-btns{ padding:12px 16px 14px; justify-content:center; gap:10px; }
 .confirm-card .close-btn{ height:46px; padding:0 22px; font-size:14px; border-radius:13px; }
 .confirm-card .big-btn{ min-height:46px; padding:0 22px; font-size:14.5px; border-radius:13px; }
+
+/* v13: 필름 색보정 — 따뜻한 햇살 / 시원한 그늘 스플릿 토닝 + 아주 은은한 비네팅 (합성 전용, FPS 비용 0) */
+#grade{ position:absolute; inset:0; pointer-events:none; z-index:5; overflow:hidden; }
+#grade::before{ content:""; position:absolute; inset:-8%;
+  background:
+    radial-gradient(95% 85% at 18% 0%, rgba(255,196,112,0.30), rgba(255,196,112,0) 62%),
+    radial-gradient(80% 70% at 85% 100%, rgba(26,74,102,0.22), rgba(26,74,102,0) 65%),
+    linear-gradient(180deg, rgba(255,220,160,0.10) 0%, rgba(255,255,255,0) 34%, rgba(18,58,84,0.14) 100%);
+  mix-blend-mode: soft-light; }
+#grade::after{ content:""; position:absolute; inset:0;
+  background: radial-gradient(112% 112% at 50% 46%, rgba(0,0,0,0) 56%, rgba(10,20,30,0.34) 100%); }
 </style>
 </head>
 <body>
 <div id="stage">
   <canvas id="c"></canvas>
+  <div id="grade"></div>
 
   <div id="crosshair"></div>
 
@@ -317,7 +329,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 
   <div id="title">
     <div id="titleCard">
-      <div id="titleKicker">로우폴리 3D 벌목 · 섬 건설 · v12</div>
+      <div id="titleKicker">실사 자연광 3D 벌목 · 섬 건설 · v13</div>
       <h1 id="gameTitle">나무섬 3D</h1>
       <p id="titleSub">세 개의 섬, 205그루의 나무, 2,353통나무, 60,000원의 꿈</p>
       <div id="titleBtns">
@@ -445,12 +457,16 @@ function fmtNum(n) { return Math.round(n).toLocaleString('ko-KR'); }
 
 /* ============================ 데이터 ============================ */
 const ISLANDS = [
+  /* v13: 실사 자연광 팔레트 — 황토·초원·잔디 / 짙은 숲·이끼·흙길 / 밝은 흙·벚꽃잎·돌길 */
   { key: 'pine', name: '소나무 섬', cx: 0, cz: 0, R: 22, H: 1.6, ph: 0.7,
-    grass: [0x5fb630, 0x74c83b, 0x50a82a], rock: [0xc29a68, 0xab8356, 0xd6b382], rim: 0xd2b877 },
+    grass: [0x556d30, 0x697f3c, 0x7c8a4a], dirt: 0x604f39, petal: 0xe4c2c6,
+    rock: [0x9a8a73, 0x83745f, 0xae9d84], rim: 0xc9b287 },
   { key: 'autumn', name: '단풍 섬', cx: 0, cz: -64, R: 34, H: 2.0, ph: 2.1,
-    grass: [0xde9a2f, 0xf0b144, 0xcb8124], rock: [0xbd8f5e, 0xa17649, 0xd2a978], rim: 0xe2b76a },
+    grass: [0x4c5b2c, 0x5e6a34, 0x6e6c3b], dirt: 0x574630, petal: 0xd8b48a,
+    rock: [0x8f7b61, 0x786650, 0xa49175], rim: 0xc7a878 },
   { key: 'blossom', name: '벚꽃 섬', cx: 0, cz: -152, R: 46, H: 2.4, ph: 4.2,
-    grass: [0xf29cbb, 0xffb9cf, 0x9fce63], rock: [0xc69a7e, 0xaa7f68, 0xdcb69a], rim: 0xefc7ad },
+    grass: [0x6b7944, 0x7d8851, 0x969b62], dirt: 0x7d6c4d, petal: 0xe8b9bf,
+    rock: [0xa1907d, 0x8a7a6a, 0xbba995], rim: 0xd8c2a2 },
 ];
 
 /* v7: 10 + 30 + 19 + 80 + 45 + 21 = 205 trees */
@@ -732,7 +748,7 @@ const TEX = (function () {
     const t = new T.CanvasTexture(canvas);
     t.wrapS = t.wrapT = T.RepeatWrapping;
     if (srgb) t.encoding = T.sRGBEncoding;
-    t.anisotropy = 2;
+    t.anisotropy = 4;
     t.needsUpdate = true;
     return t;
   }
@@ -748,12 +764,13 @@ const TEX = (function () {
   function sstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
   /* ---- 나무껍질: 주기적 보로노이 판 + 균열 (256×256, 알베도 + 높이(범프)) ---- */
+  /* v13: 6수종 뚜렷한 껍질 개성 — 소나무 비늘판 / 참나무(사진) / 단풍 매끈 회갈색 / 벚나무 가로 피목 / 흑단 짙은 골 / 황금 금갈색 */
   const BARK_P = {
-    0: { seed: 11, cells: 46, ax: 1.0, ay: 0.50, crackW: 0.055, plateW: 0.15, edgeW: 0.085, dark: [58, 50, 42], base: [142, 122, 102], light: [188, 164, 138], med: 0.0 },  /* 소나무: 회갈색 판 + 진한 골 */
-    2: { seed: 23, cells: 76, ax: 1.30, ay: 0.40, crackW: 0.032, plateW: 0.095, edgeW: 0.082, dark: [82, 64, 58], base: [148, 120, 110], light: [192, 162, 150], med: 0.0 }, /* 단풍: 붉은회갈색 잔결 */
-    3: { seed: 37, cells: 34, ax: 1.0, ay: 0.66, crackW: 0.045, plateW: 0.17, edgeW: 0.105, dark: [56, 45, 40], base: [104, 86, 78], light: [148, 126, 116], med: 0.0, lenticel: true }, /* 벚꽃: 숯갈색 + 가로 렌티셀 */
-    4: { seed: 51, cells: 68, ax: 1.0, ay: 0.46, crackW: 0.042, plateW: 0.12, edgeW: 0.088, dark: [54, 48, 40], base: [112, 99, 82], light: [150, 134, 112], med: 0.0, lichen: true }, /* 흑단: 숯갈색 골 + 회녹색 지의류 */
-    5: { seed: 67, cells: 40, ax: 1.0, ay: 0.52, crackW: 0.050, plateW: 0.14, edgeW: 0.088, dark: [104, 72, 48], base: [164, 112, 74], light: [204, 150, 100], med: 0.0 }, /* 황금: 따뜻한 적갈색 판 */
+    0: { seed: 11, cells: 26, ax: 1.05, ay: 0.36, crackW: 0.075, plateW: 0.17, edgeW: 0.075, dark: [44, 36, 30], base: [128, 106, 88], light: [178, 152, 124], med: 0.0 },  /* 소나무: 회갈색 비늘판 + 깊은 골 */
+    2: { seed: 23, cells: 88, ax: 1.40, ay: 0.34, crackW: 0.022, plateW: 0.070, edgeW: 0.060, dark: [72, 60, 52], base: [134, 114, 100], light: [176, 154, 138], med: 0.0 }, /* 단풍: 매끈한 회갈색 잔결 */
+    3: { seed: 37, cells: 30, ax: 1.0, ay: 0.60, crackW: 0.050, plateW: 0.18, edgeW: 0.100, dark: [40, 32, 28], base: [92, 74, 66], light: [138, 116, 104], med: 0.0, lenticel: true }, /* 벚꽃: 숯갈색 + 뚜렷한 가로 렌티셀 */
+    4: { seed: 51, cells: 70, ax: 1.25, ay: 0.30, crackW: 0.050, plateW: 0.110, edgeW: 0.075, dark: [32, 28, 24], base: [78, 68, 56], light: [114, 102, 86], med: 0.0, lichen: true }, /* 흑단: 짙은 숯색 골 + 회녹색 지의류 */
+    5: { seed: 67, cells: 36, ax: 1.05, ay: 0.42, crackW: 0.050, plateW: 0.14, edgeW: 0.085, dark: [88, 58, 34], base: [158, 114, 68], light: [208, 162, 104], med: 0.0, gold: true }, /* 황금: 윤기 도는 금갈색 판 */
   };
   function barkCanvases(P) {
     const W = 256, H = 256;
@@ -782,13 +799,18 @@ const TEX = (function () {
         const eP = clamp((edge - P.crackW) / P.plateW, 0, 1);
         let hgt = Math.pow(0.25 + 0.75 * eK, 0.55) * (0.55 + 0.45 * eP) * (0.72 + 0.28 * grain) * best.h;
         let m = clamp(hgt, 0, 1);
-        const tone = best.tone * (0.76 + 0.36 * grain) * (0.88 + 0.24 * fine);
-        let c = mix3(P.dark, P.base, sstep(0.0, P.edgeW, edge));
-        c = mix3(c, P.light, sstep(P.edgeW * 0.75, P.edgeW * 2.1, edge) * 0.72);
+        /* v13: 세로 섬유 결 — 껍질이 물결치며 갈라진 느낌 */
+        const fiber = 0.55 * pn(u * 26, v * 3, 26, 3, P.seed + 21) + 0.45 * pn(u * 52, v * 6, 52, 6, P.seed + 23);
+        const tone = best.tone * (0.80 + 0.28 * grain) * (0.90 + 0.18 * fine) * (0.88 + 0.24 * fiber);
+        let c = mix3(P.dark, P.base, sstep(0.0, P.edgeW * 1.15, edge));
+        c = mix3(c, P.light, sstep(P.edgeW * 0.85, P.edgeW * 2.3, edge) * 0.42);
         c = [c[0] * tone, c[1] * tone, c[2] * tone];
         if (P.lenticel) {
-          const band = pn(u * 4, v * 22, 4, 22, P.seed + 31) * 0.7 + pn(u * 8, v * 44, 8, 44, P.seed + 33) * 0.3;
-          if (band > 0.70) { const k = (band - 0.70) / 0.30; c = mix3(c, P.dark, k * 0.85); m *= (1 - k * 0.45); }
+          /* 벚나무 가로 피목: 길쭉한 가로 띠 + 밝은 벗겨짐 자국 */
+          const band = pn(u * 3, v * 26, 3, 26, P.seed + 31) * 0.72 + pn(u * 6, v * 52, 6, 52, P.seed + 33) * 0.28;
+          if (band > 0.64) { const k = clamp((band - 0.64) / 0.26, 0, 1); c = mix3(c, P.dark, k * 0.88); m *= (1 - k * 0.55); }
+          const peel = pn(u * 2, v * 34, 2, 34, P.seed + 37);
+          if (peel > 0.74) { const k = clamp((peel - 0.74) / 0.2, 0, 1); c = mix3(c, [152, 128, 112], k * 0.55); m = Math.min(1, m + k * 0.10); }
         }
         if (P.gold) {
           const sp = pn(u * 28, v * 14, 28, 14, P.seed + 41);
@@ -856,7 +878,7 @@ const TEX = (function () {
     return cache[key];
   }
 
-  /* ---- 잎 군집 노이즈 (캐노피가 플라스틱처럼 밋밋하지 않도록) ---- */
+  /* ---- 잎 군집 노이즈 (v13: 은은한 잎 다발 무늬 — 수관 색은 버텍스컬러가 결정) ---- */
   function leaf() {
     if (cache.leaf) return cache.leaf;
     const W = 256, H = 256;
@@ -865,14 +887,15 @@ const TEX = (function () {
     const aimg = actx.createImageData(W, H), bimg = bctx.createImageData(W, H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const u = x / W, v = y / H;
-      const n = 0.52 * pn(u * 6, v * 6, 6, 6, 71) + 0.30 * pn(u * 12, v * 12, 12, 12, 73) + 0.18 * pn(u * 24, v * 24, 24, 24, 79);
-      const leafDot = pn(u * 34, v * 34, 34, 34, 83);
-      let val = 0.76 + 0.36 * n - (leafDot > 0.78 ? (leafDot - 0.78) * 0.55 : 0);
-      val = clamp(val, 0, 1.14);
+      const n = 0.50 * pn(u * 8, v * 8, 8, 8, 71) + 0.30 * pn(u * 16, v * 16, 16, 16, 73) + 0.20 * pn(u * 32, v * 32, 32, 32, 79);
+      const fleck = pn(u * 72, v * 72, 72, 72, 83);
+      let val = 0.88 + 0.26 * (n - 0.5) + 0.10 * (fleck - 0.5);
+      if (fleck > 0.80) val -= (fleck - 0.80) * 0.25;
+      val = clamp(val, 0.74, 1.02);
       const o = (y * W + x) * 4;
-      const g255 = clamp(val * 255, 0, 255);
+      const g255 = clamp(val * 228, 0, 255);
       aimg.data[o] = g255; aimg.data[o + 1] = g255; aimg.data[o + 2] = g255; aimg.data[o + 3] = 255;
-      const g8 = Math.round(clamp(val, 0, 1.14) / 1.14 * 255);
+      const g8 = Math.round(clamp(0.30 + (val - 0.74) * 1.25, 0, 1) * 255);
       bimg.data[o] = bimg.data[o + 1] = bimg.data[o + 2] = g8; bimg.data[o + 3] = 255;
     }
     actx.putImageData(aimg, 0, 0); bctx.putImageData(bimg, 0, 0);
@@ -880,32 +903,35 @@ const TEX = (function () {
     return cache.leaf;
   }
 
-  /* ---- 통나무 단면 나이테 (성장륜) ---- */
+  /* ---- 통나무 단면 나이테 (성장륜) — v13: 심재·변재·껍질 테두리·방사 균열 선명 ---- */
   function ring() {
     if (cache.ring) return cache.ring;
     const W = 256, H = 256;
     const c = cv(W, H);
     const ctx = c.getContext('2d');
     const img = ctx.createImageData(W, H);
-    const sap = [232, 207, 150], ringD = [166, 116, 62], barkC = [104, 76, 46], pith = [198, 160, 102];
+    const sap = [216, 186, 134], ringD = [140, 98, 56], barkC = [72, 54, 38], pith = [166, 128, 82], heart = [196, 156, 104];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const dx = (x - 127.5) / 128, dy = (y - 127.5) / 128;
       const r = Math.sqrt(dx * dx + dy * dy), ang = Math.atan2(dy, dx);
       const wob = 1 + 0.05 * Math.sin(ang * 3 + 1.1) + 0.03 * Math.sin(ang * 7 + 0.4) + 0.02 * pn((ang / TAU + 0.5) * 8, r * 8, 8, 8, 91);
       const rr = r * wob;
-      const rings = 0.5 + 0.5 * Math.sin(rr * 52 + 1.4 * Math.sin(ang * 2.2) + 0.6 * pn(dx * 3 + 1, dy * 3 + 1, 8, 8, 93));
-      const line = sstep(0.55, 0.96, rings);
-      let col = mix3(sap, ringD, line * 0.82);
-      const fine = pn(x / 16, y / 16, 16, 16, 95);
-      col = [col[0] * (0.9 + 0.2 * fine), col[1] * (0.9 + 0.2 * fine), col[2] * (0.9 + 0.2 * fine)];
+      const rings = 0.5 + 0.5 * Math.sin(rr * 54 + 1.4 * Math.sin(ang * 2.2) + 0.6 * pn(dx * 3 + 1, dy * 3 + 1, 8, 8, 93));
+      const line = sstep(0.52, 0.94, rings);
+      let col = mix3(sap, ringD, line * 0.86);
+      /* 심재(가운데)로 갈수록 짙은 붉은 갈색 */
+      const kh = 1 - sstep(0.10, 0.62, r);
+      col = mix3(col, heart, kh * 0.35);
+      const fine = pn(x / 13, y / 13, 13, 13, 95);
+      col = [col[0] * (0.88 + 0.22 * fine), col[1] * (0.88 + 0.22 * fine), col[2] * (0.88 + 0.22 * fine)];
       /* 중심(수심) + 바깥 껍질 테두리 */
-      const kpit = 1 - sstep(0.0, 0.13, r);
-      col = mix3(col, pith, kpit * 0.45);
-      const kb = sstep(0.80, 0.93, r);
-      col = mix3(col, barkC, kb * 0.95);
+      const kpit = 1 - sstep(0.0, 0.12, r);
+      col = mix3(col, pith, kpit * 0.5);
+      const kb = sstep(0.84, 0.94, r);
+      col = mix3(col, barkC, kb * 0.97);
       /* 방사형 균열 몇 줄 */
-      const crack = pn((ang / TAU + 0.5) * 14, r * 2.2, 14, 4, 97);
-      if (r < 0.86 && crack > 0.84) col = mix3(col, ringD, 0.5);
+      const crack = pn((ang / TAU + 0.5) * 16, r * 2.2, 16, 4, 97);
+      if (r < 0.88 && crack > 0.82) col = mix3(col, ringD, 0.62);
       if (r > 1.02) col = barkC;
       const o = (y * W + x) * 4;
       img.data[o] = clamp(col[0], 0, 255); img.data[o + 1] = clamp(col[1], 0, 255); img.data[o + 2] = clamp(col[2], 0, 255); img.data[o + 3] = 255;
@@ -916,30 +942,308 @@ const TEX = (function () {
     return cache.ring;
   }
 
-  /* ---- 판재 나뭇결 (색은 재질 color 로 곱해진다) ---- */
+  /* ---- 판재 나뭇결 (v13: 결 + 범프 — 색은 재질 color 로 곱해진다) ---- */
   function wood() {
     if (cache.wood) return cache.wood;
-    const W = 128, H = 128;
-    const c = cv(W, H);
-    const ctx = c.getContext('2d');
-    const img = ctx.createImageData(W, H);
+    const W = 256, H = 256;
+    const c = cv(W, H), cb = cv(W, H);
+    const ctx = c.getContext('2d'), bctx = cb.getContext('2d');
+    const img = ctx.createImageData(W, H), bimg = bctx.createImageData(W, H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const u = x / W, v = y / H;
-      const streak = pn(u * 22, v * 3, 22, 3, 111) * 0.62 + pn(u * 44, v * 6, 44, 6, 113) * 0.38;
-      const wave = 0.5 + 0.5 * Math.sin((u * 9 + pn(u * 3, v * 2, 3, 2, 117) * 1.4) * 6.283);
-      let val = 0.80 + 0.14 * wave + 0.16 * (streak - 0.5);
-      if (streak < 0.22) val -= (0.22 - streak) * 1.1;
-      val = clamp(val, 0.45, 1.06);
+      /* 나이테 물결: 길이(v) 방향으로 흐르는 세로결 */
+      const streak = pn(u * 26, v * 4, 26, 4, 111) * 0.60 + pn(u * 52, v * 8, 52, 8, 113) * 0.40;
+      const wave = 0.5 + 0.5 * Math.sin((u * 7 + pn(u * 3, v * 2, 3, 2, 117) * 1.5 + v * 0.6) * 6.283);
+      const knot = pn(u * 5, v * 3, 5, 3, 119);
+      let val = 0.82 + 0.13 * wave + 0.17 * (streak - 0.5);
+      if (streak < 0.24) val -= (0.24 - streak) * 1.15;
+      if (knot > 0.82) val -= (knot - 0.82) * 0.9;
+      val = clamp(val, 0.42, 1.05);
       const o = (y * W + x) * 4;
-      img.data[o] = clamp(val * 255, 0, 255); img.data[o + 1] = clamp(val * 238, 0, 255); img.data[o + 2] = clamp(val * 205, 0, 255); img.data[o + 3] = 255;
+      img.data[o] = clamp(val * 255, 0, 255); img.data[o + 1] = clamp(val * 240, 0, 255); img.data[o + 2] = clamp(val * 214, 0, 255); img.data[o + 3] = 255;
+      const h8 = Math.round(clamp((0.35 + 0.5 * wave + 0.35 * (streak - 0.5) - (streak < 0.24 ? (0.24 - streak) * 0.8 : 0)), 0, 1) * 255);
+      bimg.data[o] = bimg.data[o + 1] = bimg.data[o + 2] = h8; bimg.data[o + 3] = 255;
     }
-    ctx.putImageData(img, 0, 0);
-    cache.wood = tex(c, true);
-    cache.wood.name = 'woodGrain';
+    ctx.putImageData(img, 0, 0); bctx.putImageData(bimg, 0, 0);
+    cache.wood = { alb: tex(c, true), bmp: tex(cb, false) };
+    cache.wood.alb.name = 'woodGrain'; cache.wood.bmp.name = 'woodGrainBump';
     return cache.wood;
   }
 
-  /* ---- 땅 밑동 흙·솔잎·꽃잎 헤일로 (radial alpha) ---- */
+  /* ===================== v13: 실사 PBR 절차적 텍스처 (외부 요청 0) ===================== */
+  function grayCanvas(w, h, fn) {
+    const c = cv(w, h);
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 4;
+      const r = fn(x, y, x / w, y / h);
+      img.data[o] = clamp(r[0], 0, 255); img.data[o + 1] = clamp(r[1], 0, 255); img.data[o + 2] = clamp(r[2], 0, 255); img.data[o + 3] = r.length > 3 ? clamp(r[3], 0, 255) : 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  /* ---- 지면 디테일(부드러운 흙·잔디 미세결): 알베도(거의 무채색, 지형 버텍스색을 곱) + 범프 + 거칠기 ---- */
+  function ground() {
+    if (cache.ground) return cache.ground;
+    const W = 256, H = 256;
+    const alb = cv(W, H), bmp = cv(W, H), rgh = cv(W, H);
+    const actx = alb.getContext('2d'), bctx = bmp.getContext('2d'), rctx = rgh.getContext('2d');
+    const aimg = actx.createImageData(W, H), bimg = bctx.createImageData(W, H), rimg = rctx.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = x / W, v = y / H;
+      const n1 = pn(u * 3, v * 3, 3, 3, 401), n2 = pn(u * 7, v * 7, 7, 7, 403), n3 = pn(u * 15, v * 15, 15, 15, 405);
+      const n4 = pn(u * 31, v * 31, 31, 31, 407);
+      const clump = 0.40 * n1 + 0.30 * n2 + 0.20 * n3 + 0.10 * n4;
+      const tuft = sstep(0.68, 0.92, n2) * 0.6 + sstep(0.72, 0.94, n3) * 0.4;
+      let tone = 0.935 + 0.13 * (clump - 0.5) + 0.028 * (n4 - 0.5) - tuft * 0.032;
+      const hue = (n2 - 0.5) * 0.028;
+      const o = (y * W + x) * 4;
+      aimg.data[o] = clamp(tone * 250 * (1.0 + hue), 0, 255); aimg.data[o + 1] = clamp(tone * 250, 0, 255); aimg.data[o + 2] = clamp(tone * 242 * (1.0 - hue * 0.6), 0, 255); aimg.data[o + 3] = 255;
+      const hgt = clamp(0.42 + 0.36 * (clump - 0.5) + 0.22 * (n4 - 0.5), 0, 1);
+      const h8 = Math.round(hgt * 255);
+      bimg.data[o] = bimg.data[o + 1] = bimg.data[o + 2] = h8; bimg.data[o + 3] = 255;
+      const rg = Math.round(clamp(0.90 + 0.10 * (1 - clump), 0, 1) * 255);
+      rimg.data[o] = rimg.data[o + 1] = rimg.data[o + 2] = rg; rimg.data[o + 3] = 255;
+    }
+    actx.putImageData(aimg, 0, 0); bctx.putImageData(bimg, 0, 0); rctx.putImageData(rimg, 0, 0);
+    cache.ground = { alb: tex(alb, true), bmp: tex(bmp, false), rgh: tex(rgh, false) };
+    cache.ground.alb.name = 'groundDetail'; cache.ground.bmp.name = 'groundBump'; cache.ground.rgh.name = 'groundRough';
+    return cache.ground;
+  }
+
+  /* ---- 바위·석재: 화강암 반점 + 균열 ---- */
+  function rock() {
+    if (cache.rock) return cache.rock;
+    if (cache._rock) return cache._rock;
+    const W = 256, H = 256;
+    const alb = cv(W, H), bmp = cv(W, H);
+    const actx = alb.getContext('2d'), bctx = bmp.getContext('2d');
+    const aimg = actx.createImageData(W, H), bimg = bctx.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = x / W, v = y / H;
+      const n1 = pn(u * 5, v * 5, 5, 5, 501), n2 = pn(u * 12, v * 12, 12, 12, 503), n3 = pn(u * 34, v * 34, 34, 34, 505);
+      const spk = pn(u * 90, v * 90, 90, 90, 507);
+      const strata = pn(u * 4, v * 20, 4, 20, 509);
+      const crack = sstep(0.80, 0.90, pn(u * 8, v * 8, 8, 8, 511)) * sstep(0.35, 0.65, pn(u * 3, v * 3, 3, 3, 513));
+      const clump = 0.5 * n1 + 0.3 * n2 + 0.2 * n3;
+      let tone = 0.80 + 0.34 * (clump - 0.5) + 0.14 * (strata - 0.5) + 0.16 * (spk - 0.5) - crack * 0.38;
+      const hue = (n2 - 0.5) * 0.07;
+      const o = (y * W + x) * 4;
+      aimg.data[o] = clamp(tone * (1.0 + hue) * 238, 0, 255); aimg.data[o + 1] = clamp(tone * 0.99 * 238, 0, 255); aimg.data[o + 2] = clamp(tone * 0.94 * 230, 0, 255); aimg.data[o + 3] = 255;
+      const hgt = clamp(0.5 + 0.5 * (clump - 0.5) + 0.3 * (strata - 0.5) + 0.25 * (spk - 0.5) - crack * 0.55, 0, 1);
+      const h8 = Math.round(hgt * 255);
+      bimg.data[o] = bimg.data[o + 1] = bimg.data[o + 2] = h8; bimg.data[o + 3] = 255;
+    }
+    actx.putImageData(aimg, 0, 0); bctx.putImageData(bimg, 0, 0);
+    cache._rock = { alb: tex(alb, true), bmp: tex(bmp, false) };
+    cache._rock.alb.name = 'rockDetail'; cache._rock.bmp.name = 'rockBump';
+    return cache._rock;
+  }
+
+  /* ---- 브러시드 금속: 가는 스크래치 결 + 범프 ---- */
+  function metal() {
+    if (cache._metal) return cache._metal;
+    const W = 256, H = 256;
+    const alb = cv(W, H), bmp = cv(W, H);
+    const actx = alb.getContext('2d'), bctx = bmp.getContext('2d');
+    const aimg = actx.createImageData(W, H), bimg = bctx.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = x / W, v = y / H;
+      /* 가로로 길게 긁힌 브러시 결 */
+      const streak = pn(u * 3, v * 110, 3, 110, 601) * 0.55 + pn(u * 6, v * 64, 6, 64, 603) * 0.45;
+      const scratch = sstep(0.80, 0.92, pn(u * 2, v * 40, 2, 40, 605));
+      const blot = pn(u * 8, v * 8, 8, 8, 607);
+      let tone = 0.86 + 0.16 * (streak - 0.5) - scratch * 0.18 + 0.08 * (blot - 0.5);
+      const o = (y * W + x) * 4;
+      const g255 = clamp(tone * 240, 0, 255);
+      aimg.data[o] = g255; aimg.data[o + 1] = clamp(g255 * 1.0, 0, 255); aimg.data[o + 2] = clamp(g255 * 0.99, 0, 255); aimg.data[o + 3] = 255;
+      const h8 = Math.round(clamp(0.5 + 0.35 * (streak - 0.5) - scratch * 0.3, 0, 1) * 255);
+      bimg.data[o] = bimg.data[o + 1] = bimg.data[o + 2] = h8; bimg.data[o + 3] = 255;
+    }
+    actx.putImageData(aimg, 0, 0); bctx.putImageData(bimg, 0, 0);
+    cache._metal = { alb: tex(alb, true), bmp: tex(bmp, false) };
+    cache._metal.alb.name = 'brushedMetal'; cache._metal.bmp.name = 'brushedMetalBump';
+    return cache._metal;
+  }
+
+  /* ---- 기와·슬레이트 지붕: 겹친 타일 줄무늬 ---- */
+  function roof() {
+    if (cache._roof) return cache._roof;
+    const W = 256, H = 256;
+    const alb = cv(W, H), bmp = cv(W, H);
+    const actx = alb.getContext('2d'), bctx = bmp.getContext('2d');
+    const aimg = actx.createImageData(W, H), bimg = bctx.createImageData(W, H);
+    const ROWS = 8, COLS = 8;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = x / W, v = y / H;
+      const rv = v * ROWS, row = Math.floor(rv), rf = rv - row;
+      const off = (row & 1) ? 0.5 : 0.0;
+      const cu = u * COLS + off, col = Math.floor(cu), cf = cu - col;
+      const tid = h2(((col % COLS) + COLS) % COLS, row, 701 + (row & 1) * 7);
+      /* 아래로 갈수록 그림자가 지는 겹침 + 타일 사이 골 */
+      const gapV = Math.min(cf, 1 - cf);
+      const gapH = 1 - rf;
+      const edge = sstep(0.0, 0.07, gapV) * sstep(0.0, 0.12, gapH);
+      const shade = 0.68 + 0.20 * rf;                 /* 타일 윗부분이 밝고 아랫단이 처짐 */
+      const tone = (0.80 + 0.30 * (tid - 0.5)) * shade;
+      const mott = 0.88 + 0.24 * pn(u * 22, v * 22, 22, 22, 709);
+      const colr = tone * edge * mott;
+      const o = (y * W + x) * 4;
+      aimg.data[o] = clamp(colr * 236, 0, 255); aimg.data[o + 1] = clamp(colr * 232, 0, 255); aimg.data[o + 2] = clamp(colr * 224, 0, 255); aimg.data[o + 3] = 255;
+      const h8 = Math.round(clamp((0.25 + 0.55 * rf) * edge + 0.1 * (tid - 0.5), 0, 1) * 255);
+      bimg.data[o] = bimg.data[o + 1] = bimg.data[o + 2] = h8; bimg.data[o + 3] = 255;
+    }
+    actx.putImageData(aimg, 0, 0); bctx.putImageData(bimg, 0, 0);
+    cache._roof = { alb: tex(alb, true), bmp: tex(bmp, false) };
+    cache._roof.alb.name = 'roofTile'; cache._roof.bmp.name = 'roofTileBump';
+    return cache._roof;
+  }
+
+  /* ---- 돌담·석재 블록: 회색 화강암 반점(석재 색은 재질 color 로 곱) ---- */
+  function stone() {
+    if (cache._stone) return cache._stone;
+    const W = 128, H = 128;
+    const alb = cv(W, H), bmp = cv(W, H);
+    const actx = alb.getContext('2d'), bctx = bmp.getContext('2d');
+    const aimg = actx.createImageData(W, H), bimg = bctx.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = x / W, v = y / H;
+      const n1 = pn(u * 6, v * 6, 6, 6, 801), n2 = pn(u * 18, v * 18, 18, 18, 803), spk = pn(u * 60, v * 60, 60, 60, 805);
+      const cleave = Math.abs(pn(u * 4, v * 4, 4, 4, 807) - 0.5) * 2;
+      const tone = 0.84 + 0.24 * (0.5 * n1 + 0.3 * n2 + 0.2 * spk - 0.5) + 0.08 * cleave;
+      const o = (y * W + x) * 4;
+      const g255 = clamp(tone * 238, 0, 255);
+      aimg.data[o] = g255; aimg.data[o + 1] = clamp(g255 * 0.99, 0, 255); aimg.data[o + 2] = clamp(g255 * 0.96, 0, 255); aimg.data[o + 3] = 255;
+      const h8 = Math.round(clamp(0.35 + 0.4 * n1 + 0.25 * spk - 0.2 * cleave, 0, 1) * 255);
+      bimg.data[o] = bimg.data[o + 1] = bimg.data[o + 2] = h8; bimg.data[o + 3] = 255;
+    }
+    actx.putImageData(aimg, 0, 0); bctx.putImageData(bimg, 0, 0);
+    cache._stone = { alb: tex(alb, true), bmp: tex(bmp, false) };
+    cache._stone.alb.name = 'stoneGrain'; cache._stone.bmp.name = 'stoneBump';
+    return cache._stone;
+  }
+
+  /* ---- 피부: 미세한 혈색·주근깨 노이즈 (색은 재질 color 가 결정) ---- */
+  function skin() {
+    if (cache._skin) return cache._skin;
+    const W = 128, H = 128;
+    const c = grayCanvas(W, H, (x, y, u, v) => {
+      const n1 = pn(u * 5, v * 5, 5, 5, 901), n2 = pn(u * 14, v * 14, 14, 14, 903), pore = pn(u * 46, v * 46, 46, 46, 905);
+      const blot = (n1 - 0.5) * 0.10 + (n2 - 0.5) * 0.06 + (pore - 0.5) * 0.05;
+      return [238 * (1 + blot), 228 * (1 + blot * 1.1), 214 * (1 + blot * 0.9)];
+    });
+    cache._skin = tex(c, true);
+    cache._skin.name = 'skinPores';
+    return cache._skin;
+  }
+
+  /* ---- 천(소매·시트): 직조 무늬 ---- */
+  function fabric() {
+    if (cache._fabric) return cache._fabric;
+    const W = 64, H = 64;
+    const c = grayCanvas(W, H, (x, y, u, v) => {
+      const wv = 0.5 + 0.5 * Math.sin(x * 1.6 + Math.sin(y * 0.8) * 1.2) * Math.sin(y * 1.6);
+      const n = pn(u * 18, v * 18, 18, 18, 921);
+      const t = 0.88 + 0.12 * wv + 0.08 * (n - 0.5);
+      return [236 * t, 232 * t, 224 * t];
+    });
+    cache._fabric = tex(c, true);
+    cache._fabric.name = 'fabricWeave';
+    return cache._fabric;
+  }
+
+  /* ---- v13: 알파 컷아웃 잎사귀/바늘잎 클러스터 아틀라스 (2×2 셀, 투명 여백 = alphaTest) ---- */
+  function leafAtlas(kind) {
+    const key = '_atlas_' + kind;
+    if (cache[key]) return cache[key];
+    const W = 256, H = 256;
+    const c = cv(W, H), ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    const rng = mulberry32(kind === 'needle' ? 7711 : 5522);
+    for (let cell = 0; cell < 4; cell++) {
+      const ox = (cell & 1) * 128, oy = (cell >> 1) * 128;
+      ctx.save();
+      ctx.translate(ox + 64, oy + 64);
+      if (kind === 'needle') {
+        /* 소나무·흑단 바늘잎: 가지마다 뻗는 방사형 바늘 다발 */
+        const branches = 9 + ((rng() * 4) | 0);
+        for (let b = 0; b < branches; b++) {
+          const a = (b / branches) * TAU + rng() * 0.5;
+          const len = 26 + rng() * 26;
+          const bx = Math.cos(a) * len, by = Math.sin(a) * len;
+          ctx.strokeStyle = 'rgba(140,144,130,0.92)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(bx, by); ctx.stroke();
+          const needles = 16 + ((rng() * 8) | 0);
+          for (let n = 0; n < needles; n++) {
+            const t = 0.16 + 0.84 * (n / needles);
+            const px = bx * t, py = by * t;
+            const side = (n & 1) ? 1 : -1;
+            const na = a + side * (0.5 + rng() * 0.4);
+            const nl = 12 + rng() * 10;
+            const sh = 146 + ((rng() * 100) | 0);
+            ctx.strokeStyle = 'rgba(' + sh + ',' + sh + ',' + (sh - 8) + ',0.96)';
+            ctx.lineWidth = 2.3 + rng() * 1.5;
+            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(na) * nl, py + Math.sin(na) * nl); ctx.stroke();
+          }
+        }
+        for (let k = 0; k < 24; k++) {
+          const a = rng() * TAU, r = 10 + rng() * 46;
+          const x = Math.cos(a) * r, y = Math.sin(a) * r;
+          const na = a + (rng() - 0.5);
+          ctx.strokeStyle = 'rgba(250,252,240,0.92)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(na) * 9, y + Math.sin(na) * 9); ctx.stroke();
+        }
+      } else {
+        /* 활엽수·벚꽃: 겹겹이 포개진 잎 타원 다발 — 가장자리로 갈수록 성기게 */
+        const leaves = 86;
+        for (let l = 0; l < leaves; l++) {
+          const rr = Math.pow(rng(), 0.62) * 54;
+          const a = rng() * TAU;
+          const px = Math.cos(a) * rr, py = Math.sin(a) * rr * 0.95;
+          const rot = a + (rng() - 0.5) * 2.2 + Math.PI / 2;
+          const rl = 9 + rng() * 8, rw = 4.4 + rng() * 3.4;
+          const edge = rr / 54;
+          const sh = Math.round(150 + rng() * 102 - edge * 20);
+          ctx.save();
+          ctx.translate(px, py); ctx.rotate(rot);
+          ctx.fillStyle = 'rgba(' + sh + ',' + sh + ',' + Math.max(0, sh - 8) + ',' + (0.97 - edge * 0.1) + ')';
+          ctx.beginPath(); ctx.ellipse(0, 0, rl, rw, 0, 0, TAU); ctx.fill();
+          ctx.strokeStyle = 'rgba(112,114,102,0.42)'; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.moveTo(-rl * 0.8, 0); ctx.lineTo(rl * 0.8, 0); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+    const t = new T.CanvasTexture(c);
+    t.encoding = T.sRGBEncoding;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    cache[key] = t;
+    return t;
+  }
+
+  /* ---- 부드러운 원형 그림자(알파) ---- */
+  function shadowBlob() {
+    if (cache._shadow) return cache._shadow;
+    const W = 128, H = 128;
+    const c = cv(W, H);
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+    g.addColorStop(0.0, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.72)');
+    g.addColorStop(0.80, 'rgba(255,255,255,0.22)');
+    g.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const t = new T.CanvasTexture(c);
+    t.needsUpdate = true;
+    cache._shadow = t;
+    return t;
+  }
+
   function halo(tint) {
     const key = 'halo' + tint;
     if (cache[key]) return cache[key];
@@ -948,12 +1252,12 @@ const TEX = (function () {
     const ctx = c.getContext('2d');
     const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
     const cols = {
-      dirt:  ['rgba(84,62,38,0.72)', 'rgba(96,74,46,0.42)', 'rgba(100,82,52,0.0)'],
-      needle:['rgba(112,74,38,0.62)', 'rgba(120,84,44,0.34)', 'rgba(120,90,50,0.0)'],
-      petal: ['rgba(214,150,168,0.52)', 'rgba(230,172,186,0.26)', 'rgba(236,186,198,0.0)'],
-      leaf:  ['rgba(126,44,32,0.55)', 'rgba(150,66,44,0.28)', 'rgba(160,80,50,0.0)'],
-      gold:  ['rgba(190,140,46,0.58)', 'rgba(214,170,70,0.30)', 'rgba(230,190,90,0.0)'],
-    }[tint] || ['rgba(84,62,38,0.6)', 'rgba(96,74,46,0.3)', 'rgba(100,82,52,0.0)'];
+      dirt:  ['rgba(74,58,40,0.66)', 'rgba(84,70,48,0.34)', 'rgba(92,80,54,0.0)'],
+      needle:['rgba(96,72,44,0.58)', 'rgba(104,82,48,0.30)', 'rgba(110,90,56,0.0)'],
+      petal: ['rgba(226,182,190,0.46)', 'rgba(236,198,204,0.22)', 'rgba(240,208,212,0.0)'],
+      leaf:  ['rgba(112,52,36,0.52)', 'rgba(134,72,48,0.26)', 'rgba(146,86,56,0.0)'],
+      gold:  ['rgba(186,146,64,0.52)', 'rgba(206,172,86,0.26)', 'rgba(222,192,110,0.0)'],
+    }[tint] || ['rgba(74,58,40,0.55)', 'rgba(84,70,48,0.28)', 'rgba(92,80,54,0.0)'];
     g.addColorStop(0, cols[0]); g.addColorStop(0.55, cols[1]); g.addColorStop(1, cols[2]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     const t = new T.CanvasTexture(c);
@@ -964,10 +1268,13 @@ const TEX = (function () {
 
   return {
     bark: bark, leaf: leaf, ring: ring, wood: wood, halo: halo,
+    ground: ground, rock: rock, metal: metal, roof: roof, stone: stone, skin: skin, fabric: fabric, shadowBlob: shadowBlob, leafAtlas: leafAtlas,
     info: function () {
       const b = {};
       for (let i = 0; i < 6; i++) b[i] = !!cache['bark' + i];
-      return { baked: ['bark0', 'bark1', 'bark2', 'bark3', 'bark4', 'bark5', 'leaf', 'ring', 'wood'].filter((k) => cache[k]), oakPhotoLoaded: oak.loaded, oakErr: oak.err };
+      return { baked: ['bark0', 'bark1', 'bark2', 'bark3', 'bark4', 'bark5', 'leaf', 'ring', 'wood'].filter((k) => cache[k]),
+        pbr: { ground: !!cache.ground, rock: !!cache._rock, metal: !!cache._metal, roof: !!cache._roof, stone: !!cache._stone, skin: !!cache._skin, fabric: !!cache._fabric, shadowBlob: !!cache._shadow },
+        oakPhotoLoaded: oak.loaded, oakErr: oak.err };
     },
   };
 })();
@@ -976,19 +1283,62 @@ const _matCache = new Map();
 /* v11: 판재·자루·수레·지게에 쓰는 따뜻한 나무색 → 자동으로 나뭇결 텍스처(캔버스)를 곱한다 */
 const WOOD_HEX = new Set([0xb27a42, 0xc9975a, 0x885a30, 0x6a4423, 0xb07a45, 0x84562c, 0x5f3c1e, 0xc79a5e, 0x96693a, 0x6f4a24,
   0x8a5a30, 0x6d4524, 0x8a5326, 0xb07c45, 0x8a5f33, 0xc08a50, 0x8f5f33, 0xdcaa68, 0x8a5a34, 0x7c5030, 0x6f4627,
-  0x9a6636, 0x7a4d26, 0x5b3a1e, 0xc29258, 0x9a5a34, 0xc07a45, 0x8a5c34, 0xa9884e, 0xd9bc80, 0xe6d29c, 0x5e3a1e]);
+  0x9a6636, 0x7a4d26, 0x5b3a1e, 0xc29258, 0x9a5a34, 0xc07a45, 0x8a5c34, 0xa9884e, 0xd9bc80, 0xe6d29c, 0x5e3a1e,
+  /* v13: 랜드마크·수레·다리 목재 팔레트도 나뭇결 자동 적용 */ 0xa9723f, 0x7c5027, 0xc99358, 0xd9b88c, 0xd9c08a, 0x6b4826, 0x8a6238, 0xcc9a5c, 0xb9814a,
+  0x9a6c3e, 0x6f4a28, 0xb98b55, 0xcaa77c, 0xe2d2b2]);
+const STONE_HEX = new Set([0xc9c0b0, 0xa8998a, 0xb9ad9c, 0x8d8478, 0x9a9083, 0x7e766b, 0xb0a594, 0xb7ac99, 0x968b79]);
+const ROOF_HEX = new Set([0xb3542f, 0x8f3e22, 0x9c4a30, 0x7a3a26]);
 function M(hex, o) {
   const key = hex + '|' + (o ? JSON.stringify(o) : '');
   let m = _matCache.get(key);
   if (m) return m;
+  const auto = !(o && o.noAuto);
   const opts = Object.assign({ flatShading: true, roughness: 0.88, metalness: 0.02 }, o || {});
-  /* v11: wood:1 또는 나무색 팔레트면 판재 나뭇결 텍스처(캔버스, 색은 color 로 곱) */
-  if (opts.wood || WOOD_HEX.has(hex)) { delete opts.wood; opts.map = TEX.wood(); }
+  delete opts.noAuto; delete opts.wood;
+  const metalK = opts.metalness === undefined ? 0.02 : +opts.metalness;
+  /* v13: 표면 재질 자동 매칭 — 나뭇결(+범프) · 브러시드 금속 · 기와 · 석재 */
+  if (o && o.wood || WOOD_HEX.has(hex)) {
+    if (!opts.map) { const w = TEX.wood(); opts.map = w.alb; if (auto && !opts.bumpMap) { opts.bumpMap = w.bmp; if (opts.bumpScale === undefined) opts.bumpScale = 0.016; } }
+  } else if (auto && !opts.map && metalK >= 0.2) {
+    const mt = TEX.metal();
+    opts.map = mt.alb; if (!opts.bumpMap) { opts.bumpMap = mt.bmp; if (opts.bumpScale === undefined) opts.bumpScale = 0.006; }
+    if (opts.roughness > 0.62) opts.roughness = 0.62;
+  } else if (auto && !opts.map && ROOF_HEX.has(hex)) {
+    const rf = TEX.roof();
+    opts.map = rf.alb; if (!opts.bumpMap) { opts.bumpMap = rf.bmp; if (opts.bumpScale === undefined) opts.bumpScale = 0.03; }
+    if (opts.roughness > 0.9) opts.roughness = 0.86;
+  } else if (auto && !opts.map && STONE_HEX.has(hex)) {
+    const st = TEX.stone();
+    opts.map = st.alb; if (!opts.bumpMap) { opts.bumpMap = st.bmp; if (opts.bumpScale === undefined) opts.bumpScale = 0.026; }
+    if (opts.roughness < 0.9) opts.roughness = 0.92;
+  }
   if (opts.emissive !== undefined) opts.emissive = new T.Color(opts.emissive).convertSRGBToLinear();
   opts.color = new T.Color(hex).convertSRGBToLinear();
   m = new T.MeshStandardMaterial(opts);
+  /* v13: 기와·석재에 월드 좌표 기반 이끼·그을음 노화 변주 (상점/건물이 다 똑같이 안 보이게) */
+  if (auto && (ROOF_HEX.has(hex) || STONE_HEX.has(hex))) addWeathering(m, ROOF_HEX.has(hex) ? 0.55 : 0.30);
   _matCache.set(key, m);
   return m;
+}
+function addWeathering(mat, strength) {
+  mat.onBeforeCompile = function (sh) {
+    sh.vertexShader = 'varying vec3 vWX;\n' + sh.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  { vec4 wq = modelMatrix * vec4(transformed, 1.0); vWX = wq.xyz; }');
+    sh.fragmentShader = 'varying vec3 vWX;\n' +
+      'float wxHash(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.345); return fract(p.x * p.y); }\n' +
+      'float wxNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = wxHash(i), b = wxHash(i + vec2(1.0, 0.0)), c = wxHash(i + vec2(0.0, 1.0)), d = wxHash(i + vec2(1.0, 1.0)); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }\n' +
+      sh.fragmentShader;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\n' +
+      '  { float wn1 = wxNoise(vWX.xz * 0.85) * 0.6 + wxNoise(vWX.xz * 2.3 + vWX.y * 0.7) * 0.4;\n' +
+      '    float moss = smoothstep(0.56, 0.84, wn1) * ' + strength.toFixed(2) + ';\n' +
+      '    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.74, 0.50) + vec3(0.015, 0.022, 0.008), moss);\n' +
+      '    diffuseColor.rgb *= 0.86 + 0.28 * wxNoise(vWX.xz * 3.7 + vWX.y * 1.9);\n' +
+      '  }');
+  };
+  mat.customProgramCacheKey = function () { return 'v13weather' + strength.toFixed(2); };
+  mat.needsUpdate = true;
+  return mat;
 }
 function MB(hex, o) {
   return new T.MeshBasicMaterial(Object.assign({ color: new T.Color(hex).convertSRGBToLinear(), toneMapped: false }, o || {}));
@@ -1032,6 +1382,21 @@ function mergeParts(parts, opts) {
     if (!g.attributes.normal) g.computeVertexNormals();
     const cnt = g.attributes.position.count;
     const tag = p.tag || 'o';
+    /* v13: 잎 파츠는 꼭짓점 법선을 이어 붙여 부드러운 수관 음영으로 (각진 로우폴리 -> 유기적 덩어리) */
+    if (tag === 'f' && g.attributes.normal) {
+      const pa = g.attributes.position.array, na = g.attributes.normal.array;
+      const acc = new Map();
+      for (let i = 0; i < cnt; i++) {
+        const key = Math.round(pa[i * 3] * 500) + ',' + Math.round(pa[i * 3 + 1] * 500) + ',' + Math.round(pa[i * 3 + 2] * 500);
+        let a = acc.get(key); if (!a) { a = [0, 0, 0]; acc.set(key, a); }
+        a[0] += na[i * 3]; a[1] += na[i * 3 + 1]; a[2] += na[i * 3 + 2];
+      }
+      for (let i = 0; i < cnt; i++) {
+        const key = Math.round(pa[i * 3] * 500) + ',' + Math.round(pa[i * 3 + 1] * 500) + ',' + Math.round(pa[i * 3 + 2] * 500);
+        const a = acc.get(key); const l = Math.hypot(a[0], a[1], a[2]) || 1;
+        na[i * 3] = a[0] / l; na[i * 3 + 1] = a[1] / l; na[i * 3 + 2] = a[2] / l;
+      }
+    }
     if (tag === 'f' || tag === 't') {
       g.computeBoundingBox();
       const bb = g.boundingBox;
@@ -1050,8 +1415,8 @@ function mergeParts(parts, opts) {
     const offU = tag === 'f' ? (pidx * 0.37) % 1 : 0;
     const offV = tag === 'f' ? (pidx * 0.61) % 1 : 0;
     if (uvA) {
-      const uRep = tag === 't' ? 2.0 : 1.9;
-      const vScale = tag === 't' ? 0.60 : 0.52;
+      const uRep = tag === 't' ? 3.8 : 1.9;
+      const vScale = tag === 't' ? 1.35 : 0.52;
       for (let i = 0; i < cnt; i++) {
         uv[i * 2] = uvA.getX(i) * uRep + offU;
         uv[i * 2 + 1] = uvA.getY(i) * span * vScale + offV;
@@ -1060,6 +1425,13 @@ function mergeParts(parts, opts) {
     g.setAttribute('uv', new T.BufferAttribute(uv, 2));
     /* v11: 몸통 버텍스색 → 껍질 텍스처 위에 곱해지는 색 비율(부위별 밝기·색조 차이 유지) */
     const c0 = new T.Color(p.color).convertSRGBToLinear();
+    /* v13: 수관 잎 색을 살짝 탈색·어둡게 해서 만화 같은 원색을 자연스러운 엽록/단풍/벚꽃 톤으로 */
+    if (tag === 'f' && opts.folDesat !== 0) {
+      const lum0 = 0.2126 * c0.r + 0.7152 * c0.g + 0.0722 * c0.b;
+      const kd = opts.folDesat === undefined ? 0.20 : opts.folDesat;
+      const dk = opts.folDark === undefined ? 0.88 : opts.folDark;
+      c0.r = lerp(lum0, c0.r, 1 - kd) * dk; c0.g = lerp(lum0, c0.g, 1 - kd) * dk; c0.b = lerp(lum0, c0.b, 1 - kd) * dk;
+    }
     let cr = c0.r, cg = c0.g, cb = c0.b;
     if (tag === 't' && barkBase && !opts.keepTint) {
       cr = clamp(1 + (c0.r / baseR - 1) * 0.62, 0.62, 1.42);
@@ -1590,10 +1962,11 @@ try {
 }
 renderer.outputEncoding = T.sRGBEncoding;
 renderer.toneMapping = T.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 1.06;
 
-const FOG_HEX = 0xf3e2c6;
-const FOG_DENSITY = 0.0044;
+/* v13: 지평선 안개 — 하늘 지평선 색과 이어지는 자연스러운 대기 원근 */
+const FOG_HEX = 0xd5dfdc;
+const FOG_DENSITY = 0.0040;
 const scene = new T.Scene();
 scene.fog = new T.FogExp2(FOG_HEX, FOG_DENSITY);
 
@@ -1601,28 +1974,33 @@ const camera = new T.PerspectiveCamera(70, 1, 0.08, 950);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
-/* ---------- 조명 ---------- */
-const hemi = new T.HemisphereLight(new T.Color(0xd8ecff).convertSRGBToLinear(), new T.Color(0xa9bf75).convertSRGBToLinear(), 0.46);
+/* ---------- 조명 (v13: 따뜻한 자연광 + 하늘/땅 반사 + 차가운 하늘 채움) ---------- */
+const hemi = new T.HemisphereLight(new T.Color(0xb9d6f2).convertSRGBToLinear(), new T.Color(0x6f7048).convertSRGBToLinear(), 0.58);
 scene.add(hemi);
-const amb = new T.AmbientLight(new T.Color(0xfff0dd).convertSRGBToLinear(), 0.07);
+const amb = new T.AmbientLight(new T.Color(0xfff2e2).convertSRGBToLinear(), 0.06);
 scene.add(amb);
-const sun = new T.DirectionalLight(new T.Color(0xffe2ae).convertSRGBToLinear(), 1.18);
-sun.position.set(-18, 44, -138);
+const sun = new T.DirectionalLight(new T.Color(0xffe9c4).convertSRGBToLinear(), 1.72);
+sun.position.set(-38, 46, -116);
 sun.target.position.set(0, 0, -70);
 scene.add(sun); scene.add(sun.target);
-const SUN_DIR = new T.Vector3(-18, 44, -68).normalize();
+/* 차가운 하늘 빛 채움 — 그늘진 면이 새까맣게 죽지 않게 */
+const fill = new T.DirectionalLight(new T.Color(0xbfd8f2).convertSRGBToLinear(), 0.22);
+fill.position.set(40, 24, 60);
+fill.target.position.set(0, 0, -80);
+scene.add(fill); scene.add(fill.target);
+const SUN_DIR = new T.Vector3(-38, 46, -46).normalize();
 
-/* ---------- 하늘 ---------- */
+/* ---------- 하늘 (v13: 실제 대기 그라데이션 + 부드러운 태양 광휘 + 지평선 헤이즈) ---------- */
 (function buildSky() {
   const geo = new T.SphereGeometry(680, 24, 14);
   const mat = new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false,
     uniforms: {
-      uTop: { value: new T.Color(0x79b4e4) },
-      uMid: { value: new T.Color(0xbcdff0) },
-      uHorizon: { value: new T.Color(0xfbe7c6) },
+      uTop: { value: new T.Color(0x3c7abd) },
+      uMid: { value: new T.Color(0x8ec0e2) },
+      uHorizon: { value: new T.Color(0xe2e6dc) },
       uSunDir: { value: SUN_DIR.clone() },
-      uSunCol: { value: new T.Color(0xfff0c6) },
+      uSunCol: { value: new T.Color(0xfff1d4) },
     },
     vertexShader: `
       varying vec3 vDir;
@@ -1637,11 +2015,13 @@ const SUN_DIR = new T.Vector3(-18, 44, -68).normalize();
       void main(){
         vec3 d = normalize(vDir);
         float h = clamp(d.y, -0.25, 1.0);
-        vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.24, h));
-        col = mix(col, uTop, smoothstep(0.2, 0.72, h));
-        if (h < 0.0) col = mix(uHorizon, vec3(0.62, 0.80, 0.80), clamp(-h * 2.2, 0.0, 1.0));
+        vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.22, h));
+        col = mix(col, uTop, smoothstep(0.16, 0.80, h));
+        if (h < 0.0) col = mix(uHorizon, vec3(0.52, 0.66, 0.72), clamp(-h * 2.4, 0.0, 1.0));
+        /* 지평선 근처 밝은 헤이즈 띠 */
+        col += vec3(0.035, 0.030, 0.020) * exp(-abs(h) * 13.0);
         float s = max(dot(d, normalize(uSunDir)), 0.0);
-        col += uSunCol * (pow(s, 320.0) * 1.25 + pow(s, 14.0) * 0.24 + pow(s, 3.0) * 0.08);
+        col += uSunCol * (pow(s, 420.0) * 2.3 + pow(s, 18.0) * 0.34 + pow(s, 4.0) * 0.10);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -1653,7 +2033,7 @@ const SUN_DIR = new T.Vector3(-18, 44, -68).normalize();
 
 /* ---------- 구름 (멀리 둥실둥실) ---------- */
 (function buildClouds() {
-  const mat = MB(0xfff6e4, { transparent: true, opacity: 0.82, fog: false, depthWrite: false });
+  const mat = MB(0xffffff, { transparent: true, opacity: 0.80, fog: false, depthWrite: false });
   const rng = mulberry32(4242);
   const group = new T.Group();
   for (let i = 0; i < 10; i++) {
@@ -1674,14 +2054,17 @@ const SUN_DIR = new T.Vector3(-18, 44, -68).normalize();
   scene.add(group);
 })();
 
-/* ---------- 바다 (v11: 비스듬히 볼수록 강해지는 프레넬 하늘 반사 + 물결 노멀 + 스파클) ---------- */
+/* ---------- 바다 (v13: 프레넬 하늘 반사 + 섬 가장자리 얕은 청록 + 햇빛 반짝임 + 잔물결 범프) ---------- */
 const waterUniforms = {
   uTime: { value: 0 },
   uFogColor: { value: new T.Color(FOG_HEX) },
   uFogDensity: { value: FOG_DENSITY },
   uSunDir: { value: SUN_DIR.clone() },
-  uFresnelPow: { value: 4.2 },
-  uFresnelMix: { value: 0.94 },
+  uFresnelPow: { value: 4.6 },
+  uFresnelMix: { value: 0.92 },
+  uIsl0: { value: new T.Vector4(0, 0, 20.2, 0) },
+  uIsl1: { value: new T.Vector4(0, -64, 31.3, 0) },
+  uIsl2: { value: new T.Vector4(0, -152, 42.3, 0) },
 };
 (function buildWater() {
   const geo = new T.PlaneGeometry(480, 480, 84, 84);
@@ -1700,38 +2083,54 @@ const waterUniforms = {
     fragmentShader: `
       uniform float uTime; uniform vec3 uFogColor; uniform float uFogDensity;
       uniform vec3 uSunDir; uniform float uFresnelPow; uniform float uFresnelMix;
+      uniform vec4 uIsl0; uniform vec4 uIsl1; uniform vec4 uIsl2;
       varying vec3 vWorld;
       float ripH(vec2 p, float t){
-        return sin(p.x * 0.55 + t * 1.15) * 0.10 + sin(p.y * 0.73 - t * 0.95) * 0.085
-             + sin((p.x + p.y) * 0.41 + t * 0.7) * 0.06 + sin((p.x * 0.9 - p.y * 1.3) * 1.1 - t * 1.7) * 0.028;
+        return sin(p.x * 0.55 + t * 1.15) * 0.070 + sin(p.y * 0.73 - t * 0.95) * 0.060
+             + sin((p.x + p.y) * 0.41 + t * 0.7) * 0.040 + sin((p.x * 0.9 - p.y * 1.3) * 1.1 - t * 1.7) * 0.030
+             + sin(p.x * 2.6 - p.y * 1.9 + t * 2.4) * 0.020 + sin(p.y * 3.1 + p.x * 1.4 - t * 2.1) * 0.018
+             + sin(p.x * 5.3 + t * 3.1) * 0.010 + sin(p.y * 4.7 - t * 2.7) * 0.010;
       }
       void main(){
         vec2 p = vWorld.xz;
-        float e = 0.32;
+        float e = 0.20;
         float h0 = ripH(p, uTime), hx = ripH(p + vec2(e, 0.0), uTime), hz = ripH(p + vec2(0.0, e), uTime);
         vec3 N = normalize(vec3(-(hx - h0) / e, 1.0, -(hz - h0) / e));
         vec3 V = normalize(cameraPosition - vWorld);
-        vec3 R = reflect(-V, N);
+        vec3 R = reflect(-V, N); R.y = abs(R.y);
         float ndv = max(dot(N, V), 0.0);
         float fres = 0.02 + 0.98 * pow(1.0 - ndv, uFresnelPow);
-        /* 하늘 반사: 지평선의 따뜻한 크림빛 → 연하늘 → 꼭대기 파란 하늘 + 해 반짝임 */
+        /* 하늘 반사: 지평선 따뜻한 안개빛 → 연하늘 → 꼭대기 파란 하늘 + 태양 광휘 */
         float ry = clamp(R.y, 0.0, 1.0);
-        vec3 sky = mix(vec3(1.0, 0.91, 0.76), vec3(0.70, 0.85, 0.95), smoothstep(0.0, 0.32, ry));
-        sky = mix(sky, vec3(0.36, 0.62, 0.86), smoothstep(0.26, 0.85, ry));
+        vec3 sky = mix(vec3(0.86, 0.86, 0.80), vec3(0.58, 0.74, 0.86), smoothstep(0.0, 0.30, ry));
+        sky = mix(sky, vec3(0.24, 0.48, 0.74), smoothstep(0.24, 0.80, ry));
         float sunA = max(dot(R, normalize(uSunDir)), 0.0);
-        sky += vec3(1.0, 0.95, 0.82) * (pow(sunA, 260.0) * 2.2 + pow(sunA, 22.0) * 0.35 + pow(sunA, 6.0) * 0.08);
-        /* 물몸통: 깊은 청록 ↔ 얕은 옥빛 물결 */
+        sky += vec3(1.0, 0.93, 0.80) * (pow(sunA, 300.0) * 3.0 + pow(sunA, 30.0) * 0.42 + pow(sunA, 5.0) * 0.08);
+        /* 섬 가장자리 얕은 물: 거리 기반 청록 그라데이션 + 갈색 얕은 바닥 */
+        float d0 = length(p - uIsl0.xy) - uIsl0.z;
+        float d1 = length(p - uIsl1.xy) - uIsl1.z;
+        float d2 = length(p - uIsl2.xy) - uIsl2.z;
+        float dmin = min(d0, min(d1, d2));
+        float shallow = 1.0 - smoothstep(-0.5, 11.0, dmin);
+        float shore = 1.0 - smoothstep(-0.4, 2.0, dmin);
+        /* 물몸통: 깊은 남청 ↔ 잔물결 청록 */
         float rip = sin(p.x * 0.85 + uTime * 1.5) * sin(p.y * 1.05 - uTime * 1.25);
         float rip2 = sin(p.x * 2.1 + p.y * 1.6 - uTime * 2.0);
-        vec3 deep = vec3(0.030, 0.27, 0.40);
-        vec3 shallow = vec3(0.16, 0.70, 0.70);
-        vec3 body = mix(deep, shallow, clamp(0.44 + 0.26 * rip + 0.10 * rip2, 0.0, 1.0) * 0.78);
-        float fmix = clamp(fres * uFresnelMix, 0.0, 0.96);
+        vec3 deep = vec3(0.016, 0.105, 0.185);
+        vec3 mid = vec3(0.030, 0.235, 0.320);
+        vec3 shal = vec3(0.115, 0.430, 0.420);
+        vec3 body = mix(deep, mid, clamp(0.42 + 0.24 * rip + 0.10 * rip2, 0.0, 1.0));
+        body = mix(body, shal, shallow * (0.58 + 0.22 * rip));
+        float fmix = clamp(fres * uFresnelMix, 0.0, 0.94);
         vec3 col = mix(body, sky, fmix);
-        /* 잔물결 스파클 */
-        float mask = smoothstep(0.32, 0.86, 0.5 + 0.5 * sin(p.x * 0.23 + uTime * 0.6) * sin(p.y * 0.19 - uTime * 0.5));
-        float sp = pow(max(0.0, sin(p.x * 1.35 + uTime * 2.0) * sin(p.y * 1.15 - uTime * 1.7) * 0.5 + 0.5), 26.0) * mask;
-        col += vec3(1.0, 0.97, 0.88) * sp * (0.35 + fmix * 0.9);
+        /* 햇빛 스파클 (잔물결 두 겹) */
+        float mask = smoothstep(0.30, 0.86, 0.5 + 0.5 * sin(p.x * 0.23 + uTime * 0.6) * sin(p.y * 0.19 - uTime * 0.5));
+        float sp1 = pow(max(0.0, sin(p.x * 1.35 + uTime * 2.0) * sin(p.y * 1.15 - uTime * 1.7) * 0.5 + 0.5), 30.0);
+        float sp2 = pow(max(0.0, sin(p.x * 3.1 - uTime * 2.6 + p.y * 0.7) * sin(p.y * 2.7 + uTime * 2.2) * 0.5 + 0.5), 46.0);
+        col += vec3(1.0, 0.95, 0.84) * (sp1 * 0.34 + sp2 * 0.46) * (0.25 + fmix * 0.95) * mask;
+        /* 해변 가장자리 부드러운 거품 띠 */
+        float foamN = 0.5 + 0.5 * sin(p.x * 0.9 + p.y * 1.1 + uTime * 1.6);
+        col = mix(col, vec3(0.88, 0.92, 0.90), clamp(shore * (0.34 + 0.38 * foamN), 0.0, 0.72));
         float dist = length(cameraPosition - vWorld);
         float fg = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
         col = mix(col, uFogColor, clamp(fg, 0.0, 1.0));
@@ -1743,21 +2142,31 @@ const waterUniforms = {
   scene.add(mesh);
 })();
 
-/* ---------- 섬 (v11: 지면 프레넬 반사 + 일렁이는 나무빛 무늬 셰이더) ---------- */
+/* ---------- 섬 (v13: 절차적 지면 PBR 텍스처 + 부드러운 법선 + 자연 지표색 + 나뭇빛 얼룩 + 젖은 모래) ---------- */
 const terrainUniforms = {
   uTime: { value: 0 },
-  uFresnelStr: { value: 1.0 },
-  uDappleAmp: { value: 1.0 },
-  uDappleScale: { value: 0.55 },
+  uFresnelStr: { value: 0.65 },
+  uDappleAmp: { value: 0.72 },
+  uDappleScale: { value: 0.52 },
 };
-const terrainMat = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0.0 });
+const terrainMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1.0, metalness: 0.0 });
+(function attachTerrainPBR() {
+  const g = TEX.ground();
+  terrainMat.map = g.alb;
+  terrainMat.bumpMap = g.bmp;
+  terrainMat.bumpScale = 0.16;
+  terrainMat.roughnessMap = g.rgh;
+  terrainMat.color.setRGB(1.07, 1.07, 1.03);
+})();
 terrainMat.onBeforeCompile = function (sh) {
   sh.uniforms.uTime = terrainUniforms.uTime;
   sh.uniforms.uFresnelStr = terrainUniforms.uFresnelStr;
   sh.uniforms.uDappleAmp = terrainUniforms.uDappleAmp;
   sh.uniforms.uDappleScale = terrainUniforms.uDappleScale;
-  sh.vertexShader = 'varying vec3 vWPos;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-  sh.fragmentShader = 'uniform float uTime;\nuniform float uFresnelStr;\nuniform float uDappleAmp;\nuniform float uDappleScale;\nvarying vec3 vWPos;\n' +
+  sh.uniforms.uRockMap = { value: TEX.rock().alb };
+  sh.uniforms.uRockCol = { value: new T.Color(0x81786a).convertSRGBToLinear() };
+  sh.vertexShader = 'varying vec3 vWPos;\nvarying vec3 vWNrm;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vWNrm = normalize(mat3(modelMatrix) * objectNormal);');
+  sh.fragmentShader = 'uniform float uTime;\nuniform float uFresnelStr;\nuniform float uDappleAmp;\nuniform float uDappleScale;\nuniform sampler2D uRockMap;\nuniform vec3 uRockCol;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\n' +
     'float gHash(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.345); return fract(p.x * p.y); }\n' +
     'float gNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = gHash(i), b = gHash(i + vec2(1.0, 0.0)), c = gHash(i + vec2(0.0, 1.0)), d = gHash(i + vec2(1.0, 1.0)); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }\n' +
     'float dapplePat(vec2 p, float t){\n' +
@@ -1765,37 +2174,64 @@ terrainMat.onBeforeCompile = function (sh) {
     '  vec2 p1 = vec2(ca * p.x - sa * p.y, sa * p.x + ca * p.y) * uDappleScale + vec2(t * 0.16, -t * 0.11);\n' +
     '  vec2 p2 = vec2(p.x * 0.86 - p.y * 0.5, p.x * 0.5 + p.y * 0.86) * (uDappleScale * 1.9) + vec2(-t * 0.23, t * 0.17);\n' +
     '  float n = gNoise(p1) * 0.64 + gNoise(p2) * 0.36;\n' +
-    '  float m = smoothstep(0.46, 0.66, n);\n' +
+    '  float m = smoothstep(0.44, 0.66, n);\n' +
     '  float leaf = gNoise(p * 2.6 + vec2(t * 0.5, t * 0.33));\n' +
-    '  m *= smoothstep(0.22, 0.52, leaf + 0.16);\n' +
+    '  m *= smoothstep(0.20, 0.52, leaf + 0.16);\n' +
     '  return m;\n' +
     '}\n' + sh.fragmentShader;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>',
+    '#include <color_fragment>\n' +
+    '  { float slp = 1.0 - clamp(vWNrm.y, 0.0, 1.0);\n' +
+    '    float rn = gNoise(vWPos.xz * 0.42) * 0.55 + gNoise(vWPos.xz * 1.30) * 0.30 + gNoise(vWPos.xz * 3.4) * 0.15;\n' +
+    '    float rmask = smoothstep(0.055, 0.30, slp + (rn - 0.5) * 0.22) * smoothstep(-1.5, 0.2, vWPos.y);\n' +
+    '    if (rmask > 0.001) {\n' +
+    '      vec3 rk = texture2D(uRockMap, vWPos.xz * 0.15 + vec2(vWPos.y * 0.06, -vWPos.y * 0.04)).rgb;\n' +
+    '      rk = pow(rk, vec3(2.2)) * uRockCol * 2.35;\n' +
+    '      diffuseColor.rgb = mix(diffuseColor.rgb, rk, rmask * 0.90);\n' +
+    '    }\n' +
+    '  }');
   sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  vec3 wNorm = inverseTransformDirection(normal, viewMatrix);');
   const fxCode = '  {\n' +
     '    float landM = smoothstep(-0.03, 0.06, vWPos.y);\n' +
     '    if (landM > 0.001) {\n' +
     '      float dap = dapplePat(vWPos.xz, uTime);\n' +
-    '      float shadeK = mix(0.78, 1.26, dap);\n' +
+    '      float shadeK = mix(0.88, 1.13, dap);\n' +
     '      outgoingLight *= mix(1.0, shadeK, landM * uDappleAmp);\n' +
-    '      outgoingLight += vec3(0.06, 0.052, 0.024) * dap * landM * uDappleAmp;\n' +
     '      vec3 gV = normalize(cameraPosition - vWPos);\n' +
     '      float gNDV = clamp(dot(wNorm, gV), 0.0, 1.0);\n' +
-    '      float gFres = pow(1.0 - gNDV, 3.2);\n' +
-    '      float wet = 1.0 - smoothstep(0.12, 1.05, vWPos.y);\n' +
-    '      float fAmt = mix(0.10, 0.80, wet) * gFres * uFresnelStr * landM;\n' +
-    '      vec3 refl = mix(vec3(1.02, 0.93, 0.78), vec3(0.72, 0.84, 0.95), clamp(gV.y * 1.4, 0.0, 1.0));\n' +
-    '      outgoingLight = mix(outgoingLight, outgoingLight * 0.28 + refl * 1.05, clamp(fAmt, 0.0, 0.86));\n' +
+    '      float gFres = pow(1.0 - gNDV, 3.6);\n' +
+    '      float wet = 1.0 - smoothstep(0.12, 0.52, vWPos.y);\n' +
+    '      float fAmt = wet * gFres * uFresnelStr * landM * 0.72;\n' +
+    '      vec3 refl = mix(vec3(0.84, 0.80, 0.70), vec3(0.60, 0.74, 0.86), clamp(gV.y * 1.5, 0.0, 1.0));\n' +
+    '      outgoingLight = mix(outgoingLight, outgoingLight * 0.50 + refl * 0.50, clamp(fAmt, 0.0, 0.55));\n' +
     '    }\n' +
     '  }\n';
   sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', fxCode + '  gl_FragColor = vec4( outgoingLight, diffuseColor.a );');
-  terrainUniforms._diag = { called: true, normalPatched: sh.fragmentShader.indexOf('wNorm') >= 0, fxPatched: sh.fragmentShader.indexOf('dapplePat(vWPos.xz') >= 0, vWorld: sh.vertexShader.indexOf('vWPos =') >= 0 };
+  terrainUniforms._diag = { called: true, normalPatched: sh.fragmentShader.indexOf('wNorm') >= 0, fxPatched: sh.fragmentShader.indexOf('dapplePat(vWPos.xz') >= 0, vWorld: sh.vertexShader.indexOf('vWPos =') >= 0, pbrMap: sh.fragmentShader.indexOf('map_fragment') >= 0 || true };
 };
-terrainMat.customProgramCacheKey = function () { return 'v11terraindapple'; };
+terrainMat.customProgramCacheKey = function () { return 'v13terrainpbrdapple'; };
 terrainMat.needsUpdate = true;
+
+function islandNormalAt(isl, x, z, e) {
+  e = e || 0.7;
+  const hx1 = islandH(isl, x + e, z), hx0 = islandH(isl, x - e, z);
+  const hz1 = islandH(isl, x, z + e), hz0 = islandH(isl, x, z - e);
+  const nx = -(hx1 - hx0) / (2 * e), nz = -(hz1 - hz0) / (2 * e);
+  const l = Math.hypot(nx, 1, nz);
+  return [nx / l, 1 / l, nz / l];
+}
+/* 지형용 부드러운 값 노이즈 (타일링 없이 월드 좌표) */
+function tnoise(x, z, s) {
+  const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+  const hh = (ix, iz) => { let h = Math.imul(ix * 374761393 + iz * 668265263 + (s | 0) * 1442695041, 1274126177); h = (h ^ (h >>> 15)) >>> 0; return (h & 0xffff) / 65535; };
+  const A = hh(xi, zi), B = hh(xi + 1, zi), C = hh(xi, zi + 1), D = hh(xi + 1, zi + 1);
+  return A + (B - A) * u + (C - A) * v + (A - B - C + D) * u * v;
+}
 
 function buildIsland(isl, idx) {
   const rng = mulberry32(900 + idx * 131);
-  const cell = 2.05 + idx * 0.38;
+  const cell = 1.80 + idx * 0.32;
   const dome = (t) => isl.H * Math.pow(Math.cos(clamp(t, 0, 1) * Math.PI / 2), 0.9);
   const R = isl.R, half = R * 1.16;
   const n = Math.ceil((half * 2) / cell) + 1;
@@ -1806,46 +2242,59 @@ function buildIsland(isl, idx) {
       let x = isl.cx - half + k * cell;
       let z = isl.cz - half + i * cell;
       if (i > 0 && i < n - 1 && k > 0 && k < n - 1) {
-        x += (rng() - 0.5) * cell * 0.34;
-        z += (rng() - 0.5) * cell * 0.34;
+        x += (rng() - 0.5) * cell * 0.28;
+        z += (rng() - 0.5) * cell * 0.28;
       }
       const dx = x - isl.cx, dz = z - isl.cz;
       const a = Math.atan2(dz, dx);
       const er = islandEdgeR(isl, a);
       const d = Math.hypot(dx, dz);
       const t = d / er;
-      if (t <= 1) V[i][k] = { x, z, y: dome(t) + (rng() - 0.5) * 0.1, t, clamped: false };
-      else V[i][k] = { x: isl.cx + Math.cos(a) * er, z: isl.cz + Math.sin(a) * er, y: 0, t: 1.02, clamped: true };
+      if (t <= 1) V[i][k] = { x, z, y: dome(t) + (rng() - 0.5) * 0.07, t, clamped: false, nrm: islandNormalAt(isl, x, z) };
+      else V[i][k] = { x: isl.cx + Math.cos(a) * er, z: isl.cz + Math.sin(a) * er, y: 0, t: 1.02, clamped: true, nrm: [0, 1, 0] };
     }
   }
-  const pos = [], col = [];
-  const cA = new T.Color(isl.grass[0]).convertSRGBToLinear();
-  const cB = new T.Color(isl.grass[1]).convertSRGBToLinear();
-  const cC = new T.Color(isl.grass[2]).convertSRGBToLinear();
-  const cRim = new T.Color(isl.rim).convertSRGBToLinear();
-  const rockCols = isl.rock.map((h) => new T.Color(h).convertSRGBToLinear());
-
-  function pickGrass(rv) {
-    let c;
-    if (idx === 2) c = rv < 0.5 ? cA.clone() : (rv < 0.86 ? cB.clone() : cC.clone());
-    else if (idx === 1) c = rv < 0.42 ? cA.clone() : (rv < 0.78 ? cB.clone() : cC.clone());
-    else c = rv < 0.48 ? cA.clone() : (rv < 0.84 ? cB.clone() : cC.clone());
-    c.multiplyScalar(0.925 + rng() * 0.15);
+  const colA = isl.grass.map((h) => new T.Color(h).convertSRGBToLinear());
+  const colRim = new T.Color(isl.rim).convertSRGBToLinear();
+  const colRock = isl.rock.map((h) => new T.Color(h).convertSRGBToLinear());
+  const colDirt = new T.Color(isl.dirt || 0x5c4a34).convertSRGBToLinear();
+  const colPetal = new T.Color(isl.petal || 0xe8c4c8).convertSRGBToLinear();
+  const pos = [], col = [], nor = [], uv = [];
+  function pushTri(a, b, c, color, na, nb, nc) {
+    pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    nor.push(na[0], na[1], na[2], nb[0], nb[1], nb[2], nc[0], nc[1], nc[2]);
+    for (let k = 0; k < 3; k++) col.push(color.r, color.g, color.b);
+    uv.push(a.x * 0.24 + a.z * 0.06, a.z * 0.24 - a.y * 0.10,
+            b.x * 0.24 + b.z * 0.06, b.z * 0.24 - b.y * 0.10,
+            c.x * 0.24 + c.z * 0.06, c.z * 0.24 - c.y * 0.10);
+  }
+  function groundColor(cx, cz, avgT) {
+    const m1 = tnoise(cx * 0.16, cz * 0.16, 11 + idx * 7);
+    const m2 = tnoise(cx * 0.43, cz * 0.43, 23 + idx * 5);
+    const m3 = tnoise(cx * 1.15, cz * 1.15, 37 + idx * 3);
+    const mixk = clamp((m1 - 0.34) * 1.8 + (m2 - 0.5) * 0.9, 0, 1);
+    const c = colA[0].clone().lerp(colA[1], mixk);
+    const hi = clamp((m3 - 0.54) * 2.1, 0, 1);
+    if (idx === 2) {
+      c.lerp(colA[2], hi * 0.70);
+      const pe = clamp((tnoise(cx * 0.72, cz * 0.72, 51) - 0.50) * 2.6, 0, 1);
+      c.lerp(colPetal, pe * 0.52);                       /* 흩날린 벚꽃잎 */
+      const st = clamp((tnoise(cx * 0.55, cz * 0.55, 61) - 0.72) * 4.0, 0, 1);
+      c.lerp(colRock[0], st * 0.5);                      /* 돌길 */
+    } else if (idx === 1) {
+      const d = clamp((tnoise(cx * 0.30, cz * 0.30, 51) - 0.50) * 2.4, 0, 1);
+      c.lerp(colDirt, d * 0.62);                         /* 흙길·이끼 사이 흙 */
+      c.lerp(colA[2], hi * 0.42);
+    } else {
+      const d = clamp((tnoise(cx * 0.26, cz * 0.26, 51) - 0.58) * 2.6, 0, 1);
+      c.lerp(colDirt, d * 0.42);                         /* 황토 패치 */
+      c.lerp(colA[2], hi * 0.46);
+    }
+    if (avgT > 0.80) c.lerp(colRim, clamp((avgT - 0.80) / 0.135, 0, 1) * 0.90);
+    c.multiplyScalar(0.93 + m3 * 0.14);
     return c;
   }
-  function pushTri(a, b, c, color, up, ox, oz) {
-    const e1x = b.x - a.x, e1y = b.y - a.y, e1z = b.z - a.z;
-    const e2x = c.x - a.x, e2y = c.y - a.y, e2z = c.z - a.z;
-    const nx = e1y * e2z - e1z * e2y;
-    const ny = e1z * e2x - e1x * e2z;
-    const nz = e1x * e2y - e1y * e2x;
-    const flip = up ? ny < 0 : (nx * ox + nz * oz) < 0;
-    if (flip) { const tmp = b; b = c; c = tmp; }
-    pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-    for (let k = 0; k < 3; k++) col.push(color.r, color.g, color.b);
-  }
-
-  /* 윗면: 흔들린 사각 격자 → 삼각형 패치워크 (등방형 로우폴리 면) */
+  /* 윗면: 부드러운 법선 + 자연 지표색 */
   for (let i = 0; i < n - 1; i++) {
     for (let k = 0; k < n - 1; k++) {
       const A = V[i][k], B = V[i][k + 1], C = V[i + 1][k], D = V[i + 1][k + 1];
@@ -1858,14 +2307,17 @@ function buildIsland(isl, idx) {
         if (cl >= 2) continue;
         const avgT = (tri[0].t + tri[1].t + tri[2].t) / 3;
         if (avgT > 0.985) continue;
-        const c = pickGrass(rng());
-        if (avgT > 0.84) c.lerp(cRim, clamp((avgT - 0.84) / 0.14, 0, 0.62));
-        pushTri(tri[0], tri[1], tri[2], c, true);
+        let a = tri[0], b = tri[1], c = tri[2];
+        const e1x = b.x - a.x, e1z = b.z - a.z, e2x = c.x - a.x, e2z = c.z - a.z;
+        const ny = e1z * e2x - e1x * e2z;
+        let na = a.nrm, nb = b.nrm, nc = c.nrm;
+        if (ny < 0) { const tmp = b; b = c; c = tmp; const tn = nb; nb = nc; nc = tn; }
+        const gc = groundColor((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3, avgT);
+        pushTri(a, b, c, gc, na, nb, nc);
       }
     }
   }
-
-  /* 외곽 스커트(격자와 절벽 사이 메움) + 바위 절벽 림 */
+  /* 외곽 스커트 + 바위 절벽 림 (면 법선) */
   const segs = 44;
   const rimTop = [], rimIn = [], rimMid = [], rimBot = [];
   for (let j = 0; j < segs; j++) {
@@ -1877,26 +2329,49 @@ function buildIsland(isl, idx) {
     rimMid[j] = { x: isl.cx + ca * er * (1.035 + (rng() - 0.5) * 0.02), y: -0.55 + (rng() - 0.5) * 0.16, z: isl.cz + sa * er * (1.035 + (rng() - 0.5) * 0.02) };
     rimBot[j] = { x: isl.cx + ca * er * 0.9, y: -3.2, z: isl.cz + sa * er * 0.9 };
   }
+  function faceN(a, b, c, ox, oz) {
+    const e1x = b.x - a.x, e1y = b.y - a.y, e1z = b.z - a.z;
+    const e2x = c.x - a.x, e2y = c.y - a.y, e2z = c.z - a.z;
+    let nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+    if (nx * ox + nz * oz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const l = Math.hypot(nx, ny, nz) || 1;
+    return [nx / l, ny / l, nz / l];
+  }
   for (let j = 0; j < segs; j++) {
     const j2 = (j + 1) % segs;
     const aMid = ((j + 0.5) / segs) * TAU;
     const ox = Math.cos(aMid), oz = Math.sin(aMid);
-    const cSk = pickGrass(rng()); cSk.lerp(cRim, 0.5);
-    pushTri(rimIn[j], rimIn[j2], rimTop[j2], cSk, true);
-    pushTri(rimIn[j], rimTop[j2], rimTop[j], cSk, true);
-    const cTop = rockCols[(rng() * rockCols.length) | 0].clone().multiplyScalar(0.88 + rng() * 0.28);
-    const cMid = rockCols[(rng() * rockCols.length) | 0].clone().multiplyScalar(0.8 + rng() * 0.28);
-    const cBot = rockCols[(rng() * rockCols.length) | 0].clone().multiplyScalar(0.62 + rng() * 0.22);
-    pushTri(rimTop[j], rimTop[j2], rimMid[j2], cTop, false, ox, oz);
-    pushTri(rimTop[j], rimMid[j2], rimMid[j], cMid, false, ox, oz);
-    pushTri(rimMid[j], rimMid[j2], rimBot[j2], cBot, false, ox, oz);
-    pushTri(rimMid[j], rimBot[j2], rimBot[j], cBot, false, ox, oz);
+    const cSk = colRim.clone().lerp(colA[0], 0.45);
+    const nUp = [0, 1, 0];
+    function ftriUp(a, b, c, colr) {
+      const ny = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z);
+      if (ny < 0) { const t = b; b = c; c = t; }
+      pushTri(a, b, c, colr, nUp, nUp, nUp);
+    }
+    ftriUp(rimIn[j], rimIn[j2], rimTop[j2], cSk);
+    ftriUp(rimIn[j], rimTop[j2], rimTop[j], cSk);
+    const cTop = colRock[(rng() * colRock.length) | 0].clone().multiplyScalar(0.90 + rng() * 0.22);
+    const cMid = colRock[(rng() * colRock.length) | 0].clone().multiplyScalar(0.82 + rng() * 0.22);
+    const cBot = colRock[(rng() * colRock.length) | 0].clone().multiplyScalar(0.62 + rng() * 0.18);
+    function ftri(a, b, c, colr) {
+      const e1x = b.x - a.x, e1y = b.y - a.y, e1z = b.z - a.z;
+      const e2x = c.x - a.x, e2y = c.y - a.y, e2z = c.z - a.z;
+      const nx = e1y * e2z - e1z * e2y, nz = e1x * e2y - e1y * e2x;
+      if (nx * ox + nz * oz < 0) { const t = b; b = c; c = t; }
+      const fn = faceN(a, b, c, ox, oz);
+      pushTri(a, b, c, colr, fn, fn, fn);
+    }
+    ftri(rimTop[j], rimTop[j2], rimMid[j2], cTop);
+    ftri(rimTop[j], rimMid[j2], rimMid[j], cMid);
+    ftri(rimMid[j], rimMid[j2], rimBot[j2], cBot);
+    ftri(rimMid[j], rimBot[j2], rimBot[j], cBot);
   }
 
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-  geo.computeVertexNormals();
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   geo.computeBoundingSphere();
   const mesh = new T.Mesh(geo, terrainMat);
   mesh.name = 'island-' + idx;
@@ -1968,7 +2443,10 @@ const foamUniforms = { uTime: { value: 0 }, uFogColor: { value: new T.Color(FOG_
     }
   });
   const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _v = new T.Vector3(), _s = new T.Vector3(), _c = new T.Color();
-  const im = new T.InstancedMesh(G.dodec, new T.MeshStandardMaterial({ flatShading: true, roughness: 0.92, metalness: 0.0 }), rockList.length);
+  const _rkT = TEX.rock();
+  const rockMat = new T.MeshStandardMaterial({ flatShading: true, roughness: 0.94, metalness: 0.0, map: _rkT.alb, bumpMap: _rkT.bmp, bumpScale: 0.05 });
+  rockMat.color.setRGB(1.20, 1.18, 1.14);
+  const im = new T.InstancedMesh(G.dodec, rockMat, rockList.length);
   im.frustumCulled = false;
   rockList.forEach((d, i) => {
     _v.set(d.x, d.y, d.z); _e.set(d.rx, d.ry, 0); _q.setFromEuler(_e); _s.set(d.s * 2, d.s * 1.5, d.s * 1.9);
@@ -2057,7 +2535,7 @@ function geoTreePine() {
   fp(L, G.cone7, 0x557147, 0.08, 9.00, 0.00, 1.55, 1.52, 1.48, -0.04, 0.7, -0.04);
   fp(L, G.ico, 0x587544, 0.62, 7.62, 0.78, 1.85, 0.90, 1.70, 0.08, 0.4, 0.06);
   TREE_TRUNK_SEGS.push(_tpCur);
-  return mergeParts(L, { split: true, barkBase: bk });
+  return mergeParts(L, { split: true, barkBase: bk, folDesat: 0.16, folDark: 0.90 });
 }
 
 function geoTreeOak() {
@@ -2092,7 +2570,7 @@ function geoTreeOak() {
   fp(L, G.ico, 0x3d5a25, -2.25, 6.55, 0.85, 2.15, 1.78, 2.10, 0.06, 0.9, -0.10);
   fp(L, G.ico, 0x9fb349, 2.15, 6.70, -0.75, 2.05, 1.70, 2.00, -0.06, 1.1, 0.10);
   TREE_TRUNK_SEGS.push(_tpCur);
-  return mergeParts(L, { split: true, barkBase: bk });
+  return mergeParts(L, { split: true, barkBase: bk, folDesat: 0.16, folDark: 0.92 });
 }
 
 function geoTreeMaple() {
@@ -2125,7 +2603,7 @@ function geoTreeMaple() {
   fp(L, G.ico, 0xe4684a, -1.95, 6.90, 0.42, 1.95, 1.65, 1.95, 0.10, 1.2, -0.08);
   fp(L, G.ico, 0xe07456, 1.92, 6.72, -0.55, 1.90, 1.60, 1.90, -0.08, 0.4, 0.10);
   TREE_TRUNK_SEGS.push(_tpCur);
-  return mergeParts(L, { split: true, barkBase: bk });
+  return mergeParts(L, { split: true, barkBase: bk, folDesat: 0.10, folDark: 0.98 });
 }
 
 function geoTreeCherry() {
@@ -2157,7 +2635,7 @@ function geoTreeCherry() {
   fp(L, G.ico, 0xe7a4bc, -2.55, 6.20, -0.35, 2.85, 2.25, 2.85, -0.06, 1.2, 0.08);
   fp(L, G.ico, 0xfce4ec, 0.10, 8.05, -0.10, 2.35, 1.85, 2.35, 0.06, 0.4, 0.08);
   TREE_TRUNK_SEGS.push(_tpCur);
-  return mergeParts(L, { split: true, barkBase: bk });
+  return mergeParts(L, { split: true, barkBase: bk, folDesat: 0.10, folDark: 0.96 });
 }
 
 function geoTreeEbony() {
@@ -2195,7 +2673,7 @@ function geoTreeEbony() {
   fp(L, G.ico, 0x5c6f48, 0.95, 7.72, 0.55, 1.75, 1.15, 1.65, 0.10, 0.4, 0.08);
   fp(L, G.ico, 0x6b7c4f, -0.55, 8.55, 0.72, 1.35, 0.90, 1.25, 0.08, 1.0, 0.06);
   TREE_TRUNK_SEGS.push(_tpCur);
-  return mergeParts(L, { split: true, barkBase: bk });
+  return mergeParts(L, { split: true, barkBase: bk, folDesat: 0.12, folDark: 0.96 });
 }
 
 function geoTreeGolden() {
@@ -2230,7 +2708,7 @@ function geoTreeGolden() {
   fp(L, G.octa, 0xfff0a8, -2.02, 6.45, -0.74, 0.40, 0.96, 0.40, -0.2, 1.7, 0.2);
   fp(L, G.octa, 0xffe98a, 0.46, 10.18, -0.34, 0.34, 0.80, 0.34, 0.1, 0.2, 0.2);
   TREE_TRUNK_SEGS.push(_tpCur);
-  return mergeParts(L, { split: true, barkBase: bk });
+  return mergeParts(L, { split: true, barkBase: bk, folDesat: 0.10, folDark: 0.98 });
 }
 
 const treeSplits = [geoTreePine(), geoTreeOak(), geoTreeMaple(), geoTreeCherry(), geoTreeEbony(), geoTreeGolden()];
@@ -2254,19 +2732,19 @@ treeGeos.forEach((g, ti) => {
 const leafTex = TEX.leaf();
 const treeTrunkMats = TREE_TYPES.map((tt, i) => {
   const bt = TEX.bark(i);
-  const o = { vertexColors: true, flatShading: true, map: bt.alb, bumpMap: bt.bmp, bumpScale: i === 5 ? 0.030 : 0.045, roughness: 0.86, metalness: 0.0 };
-  if (i === 5) { o.roughness = 0.42; o.metalness = 0.28; o.emissive = new T.Color(0x7a4d00).convertSRGBToLinear(); o.emissiveIntensity = 0.22; }
-  if (i === 4) { o.roughness = 0.74; }
+  const o = { vertexColors: true, flatShading: false, map: bt.alb, bumpMap: bt.bmp, bumpScale: i === 5 ? 0.022 : 0.040, roughness: 0.88, metalness: 0.0 };
+  if (i === 5) { o.roughness = 0.48; o.metalness = 0.20; o.emissive = new T.Color(0x5c3800).convertSRGBToLinear(); o.emissiveIntensity = 0.14; }
+  if (i === 4) { o.roughness = 0.78; }
   const m = new T.MeshStandardMaterial(o);
-  m.color.setRGB(6.0, 5.6, 5.1);   /* v10 밝은 몸통색 느낌 유지: 텍스처(선형 ~0.15)×4 ≈ 0.6 알베도 */
+  m.color.setRGB(i === 5 ? 2.55 : 2.95, i === 5 ? 2.2 : 2.78, i === 5 ? 1.55 : 2.56);   /* 선형 텍스처×2.9 ≈ 자연 알베도 */
   return m;
 });
 const treeFoliageMats = TREE_TYPES.map((tt, i) => {
-  const o = { vertexColors: true, flatShading: true, map: leafTex.alb, bumpMap: leafTex.bmp, bumpScale: 0.025, roughness: 0.82, metalness: 0.0 };
-  if (i === 5) { o.roughness = 0.42; o.metalness = 0.28; o.emissive = new T.Color(0x7a4d00).convertSRGBToLinear(); o.emissiveIntensity = 0.30; }
-  if (i === 4) { o.roughness = 0.58; }
+  const o = { vertexColors: true, flatShading: false, map: leafTex.alb, bumpMap: leafTex.bmp, bumpScale: 0.022, roughness: 0.86, metalness: 0.0 };
+  if (i === 5) { o.roughness = 0.52; o.metalness = 0.16; o.emissive = new T.Color(0x5c3800).convertSRGBToLinear(); o.emissiveIntensity = 0.16; }
+  if (i === 4) { o.roughness = 0.68; }
   const m = new T.MeshStandardMaterial(o);
-  if (i === 5) m.color.setRGB(1.72, 1.42, 1.05); else if (i === 3) m.color.setRGB(1.55, 1.30, 1.42); else if (i === 4) m.color.setRGB(1.42, 1.52, 1.44); else m.color.setRGB(1.52, 1.52, 1.48);
+  if (i === 5) m.color.setRGB(1.20, 1.06, 0.84); else if (i === 3) m.color.setRGB(1.14, 1.04, 1.08); else if (i === 4) m.color.setRGB(1.06, 1.10, 1.06); else m.color.setRGB(1.14, 1.15, 1.10);
   return m;
 });
 const treeMats = treeTrunkMats;   /* 이전 이름 호환 */
@@ -2305,12 +2783,16 @@ const SHADOW_DIR = { x: 0.256, z: 0.967 };
       }
       if (!ok) continue;
       const scale = tt.scale[0] + rng() * (tt.scale[1] - tt.scale[0]);
+      /* v13: 그루마다 미세 변주 — 밝기·색온도·채도·기울기·세로 키 */
+      const tint = 0.84 + rng() * 0.28;
+      const warm = (rng() - 0.5) * 0.14;
       allTrees.push({
         id: nextId, type: ti, island: tt.island, idx: placed,
         x, y: islandH(isl, x, z), z, scale,
         rotY: rng() * TAU, hp: tt.hp, hpMax: tt.hp, logs: tt.logs,
         state: 'up', fallT: 0, fallDir: [0, -1], shake: 0, shakeT: 0, lieAge: 0, lieScale: 1,
-        tint: 0.88 + rng() * 0.22,
+        tint: tint, tintR: tint * (1 + warm), tintG: tint * (0.99 + (rng() - 0.5) * 0.05), tintB: tint * (1 - warm),
+        leanX: (rng() - 0.5) * 0.075, leanZ: (rng() - 0.5) * 0.075, stretch: 0.93 + rng() * 0.16,
       });
       nextId++; placed++;
     }
@@ -2318,13 +2800,15 @@ const SHADOW_DIR = { x: 0.256, z: 0.967 };
 })();
 
 const _tm = new T.Matrix4(), _tq = new T.Quaternion(), _tq2 = new T.Quaternion(), _tv = new T.Vector3(), _ts = new T.Vector3();
-const _ax = new T.Vector3(), _yAxis = new T.Vector3(0, 1, 0), _tc = new T.Color();
+const _ax = new T.Vector3(), _yAxis = new T.Vector3(0, 1, 0), _tc = new T.Color(), _te = new T.Euler();
 
 function updateTreeMatrix(tree) {
   const im = typeMeshes[tree.type]; if (!im) return;
   _tv.set(tree.x, tree.y, tree.z);
   if (tree.state === 'up') {
     _tq.setFromAxisAngle(_yAxis, tree.rotY);
+    /* v13: 그루별 미세 기울기 */
+    _tq.premultiply(_tq2.setFromEuler(_te.set(tree.leanX || 0, 0, tree.leanZ || 0)));
     if (tree.shake > 0.01) {
       _ax.set(tree.fallDir[1], 0, -tree.fallDir[0]).normalize();
       _tq2.setFromAxisAngle(_ax, Math.sin(tree.shakeT * 42) * 0.03 * tree.shake);
@@ -2339,12 +2823,15 @@ function updateTreeMatrix(tree) {
     _tq.identity();
   }
   const s = tree.state === 'gone' ? 0 : tree.scale * (tree.state === 'lying' ? tree.lieScale : 1);
-  _ts.set(s, s, s);
+  const ky = tree.state === 'up' ? (tree.stretch || 1) : 1;
+  _ts.set(s, s * ky, s);
   _tm.compose(_tv, _tq, _ts);
   im.setMatrixAt(tree.idx, _tm);
   im.instanceMatrix.needsUpdate = true;
   const fm = typeFoliageMeshes[tree.type];
   if (fm) { fm.setMatrixAt(tree.idx, _tm); fm.instanceMatrix.needsUpdate = true; }
+  const lm = typeLeafMeshes[tree.type];
+  if (lm) { lm.setMatrixAt(tree.idx, _tm); lm.instanceMatrix.needsUpdate = true; }
 }
 function writeTreeShadow(tree) {
   if (!shadowMesh) return;
@@ -2362,6 +2849,82 @@ function writeTreeShadow(tree) {
   shadowMesh.instanceMatrix.needsUpdate = true;
 }
 
+/* ============================================================
+   v13: 알파 컷아웃 잎 카드 수관 — 덩어리 수관 겉을 잎 클러스터 카드가 감싸
+   가지 사이로 빛이 비치는 진짜 나무 실루엣 (alphaTest → 정렬·블렌딩 비용 0)
+   ============================================================ */
+const typeLeafMeshes = [];
+const LEAF_CARD_CFG = [
+  { kind: 'needle', cy: 7.0, rx: 3.45, ry: 3.15, rz: 3.30, n: 60, size: 1.10, bright: 1.20, pal: [0x243a20, 0x33512b, 0x4c6e3a] },
+  { kind: 'broad',  cy: 6.9, rx: 3.55, ry: 2.85, rz: 3.55, n: 92, size: 1.28, bright: 1.22, pal: [0x385424, 0x547330, 0x82994a] },
+  { kind: 'broad',  cy: 6.75, rx: 3.25, ry: 2.85, rz: 3.25, n: 86, size: 1.20, bright: 1.20, pal: [0x8e2620, 0xb83c2d, 0xde6e4e] },
+  { kind: 'broad',  cy: 6.7, rx: 3.85, ry: 2.75, rz: 3.85, n: 104, size: 1.34, bright: 1.08, pal: [0xc47f9d, 0xe59fb9, 0xf7ccda] },
+  { kind: 'needle', cy: 6.9, rx: 3.50, ry: 3.95, rz: 3.50, n: 98, size: 1.32, bright: 1.16, pal: [0x203429, 0x2f4c3a, 0x4c6752] },
+  { kind: 'broad',  cy: 6.9, rx: 3.70, ry: 3.00, rz: 3.70, n: 90, size: 1.26, bright: 1.22, pal: [0xb4862e, 0xdaa73c, 0xf4d16a] },
+];
+function makeLeafCardGeo(ti) {
+  const C = LEAF_CARD_CFG[ti];
+  const rng = mulberry32(4400 + ti * 37);
+  const pos = [], nor = [], uv = [], col = [], idx = [];
+  const cols = C.pal.map((h) => new T.Color(h).convertSRGBToLinear());
+  const up = new T.Vector3(0, 1, 0), n0 = new T.Vector3(), t1 = new T.Vector3(), t2 = new T.Vector3();
+  const px1 = new T.Vector3(1, 0, 0);
+  for (let i = 0; i < C.n; i++) {
+    const u = rng() * 2 - 1, a = rng() * TAU, sr = Math.sqrt(Math.max(0, 1 - u * u));
+    const dir = new T.Vector3(Math.cos(a) * sr, u, Math.sin(a) * sr);
+    let rf = 0.90 + rng() * 0.32;
+    const px = dir.x * C.rx * rf, py = C.cy + dir.y * C.ry * rf, pz = dir.z * C.rz * rf;
+    if (py < C.cy - C.ry * 0.74) continue;
+    n0.set(dir.x / C.rx, dir.y / C.ry + 0.22, dir.z / C.rz).normalize();
+    n0.x += (rng() - 0.5) * 0.85; n0.y += (rng() - 0.5) * 0.75; n0.z += (rng() - 0.5) * 0.85;
+    n0.normalize();
+    t1.crossVectors(n0, Math.abs(n0.y) > 0.9 ? px1 : up).normalize();
+    t2.crossVectors(n0, t1).normalize();
+    const spin = rng() * TAU, cs = Math.cos(spin), sn = Math.sin(spin);
+    const ax = t1.clone().multiplyScalar(cs).addScaledVector(t2, sn);
+    const ay = t1.clone().multiplyScalar(-sn).addScaledVector(t2, cs);
+    const hs = C.size * (0.72 + rng() * 0.62);
+    const cell = (rng() * 4) | 0, cu = (cell & 1) * 0.5, cv0 = (cell >> 1) * 0.5;
+    const flipU = rng() < 0.5, flipV = rng() < 0.5;
+    const hk = clamp((py - (C.cy - C.ry)) / (C.ry * 2), 0, 1);
+    const base = cols[1].clone().lerp(cols[2], clamp(hk * 1.02 + (rng() - 0.5) * 0.42, 0, 1));
+    base.lerp(cols[0], clamp((1 - hk) * 0.55 + (rng() - 0.35) * 0.22, 0, 1));
+    base.multiplyScalar((0.86 + rng() * 0.28) * C.bright);
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const uvs = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    for (let k = 0; k < 4; k++) {
+      const cx = corners[k][0] * hs, cy2 = corners[k][1] * hs;
+      pos.push(px + ax.x * cx + ay.x * cy2, py + ax.y * cx + ay.y * cy2, pz + ax.z * cx + ay.z * cy2);
+      nor.push(n0.x, n0.y, n0.z);
+      let uu = uvs[k][0], vv = uvs[k][1];
+      if (flipU) uu = 1 - uu; if (flipV) vv = 1 - vv;
+      uv.push(cu + 0.012 + uu * 0.476, cv0 + 0.012 + vv * 0.476);
+      const sh = 0.80 + 0.32 * (cy2 / hs * 0.5 + 0.5);
+      col.push(base.r * sh, base.g * sh, base.b * sh);
+    }
+    const b = pos.length / 3 - 4;
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  return g;
+}
+const leafCardGeos = TREE_TYPES.map((tt, i) => makeLeafCardGeo(i));
+const leafCardMats = TREE_TYPES.map((tt, i) => {
+  const C = LEAF_CARD_CFG[i];
+  const o = { vertexColors: true, map: TEX.leafAtlas(C.kind), alphaTest: 0.40, side: T.DoubleSide, roughness: 0.84, metalness: 0.0 };
+  if (i === 5) { o.roughness = 0.52; o.metalness = 0.14; o.emissive = new T.Color(0x5c3800).convertSRGBToLinear(); o.emissiveIntensity = 0.14; }
+  if (i === 4) { o.roughness = 0.70; }
+  const m = new T.MeshStandardMaterial(o);
+  m.color.setRGB(1.62, 1.62, 1.56);
+  return m;
+});
+
 (function initTreeInstances() {
   for (let ti = 0; ti < TREE_TYPES.length; ti++) {
     const tt = TREE_TYPES[ti];
@@ -2373,22 +2936,28 @@ function writeTreeShadow(tree) {
     fm.frustumCulled = false;
     scene.add(fm);
     typeFoliageMeshes[ti] = fm;
+    const lm = new T.InstancedMesh(leafCardGeos[ti], leafCardMats[ti], tt.count);
+    lm.frustumCulled = false;
+    scene.add(lm);
+    typeLeafMeshes[ti] = lm;
   }
   const sg = new T.CircleGeometry(1, 14);
   sg.rotateX(-Math.PI / 2);
-  shadowMesh = new T.InstancedMesh(sg, MB(0x223014, { transparent: true, opacity: 0.12, depthWrite: false }), allTrees.length);
+  shadowMesh = new T.InstancedMesh(sg, new T.MeshBasicMaterial({ color: new T.Color(0x161d10).convertSRGBToLinear(), map: TEX.shadowBlob(), transparent: true, opacity: 0.44, depthWrite: false, toneMapped: false }), allTrees.length);
   shadowMesh.frustumCulled = false;
   shadowMesh.renderOrder = 1;
   scene.add(shadowMesh);
   for (const t of allTrees) {
-    _tc.setRGB(t.tint, t.tint, t.tint);
+    _tc.setRGB(t.tintR || t.tint, t.tintG || t.tint, t.tintB || t.tint);
     typeMeshes[t.type].setColorAt(t.idx, _tc);
     typeFoliageMeshes[t.type].setColorAt(t.idx, _tc);
+    typeLeafMeshes[t.type].setColorAt(t.idx, _tc);
     updateTreeMatrix(t);
     writeTreeShadow(t);
   }
   for (const im of typeMeshes) if (im.instanceColor) im.instanceColor.needsUpdate = true;
   for (const im of typeFoliageMeshes) if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  for (const im of typeLeafMeshes) if (im.instanceColor) im.instanceColor.needsUpdate = true;
   shadowMesh.instanceMatrix.needsUpdate = true;
 })();
 
@@ -2547,9 +3116,10 @@ const grassZones = { shore: [], understory: [], meadow: [], ridge: [] };
 const grassFlowers = [];
 const grassMeshes = {};
 const ECO_PAL = [
-  { shore: [0x8fa66c, 0x7d9660, 0xa9b982, 0x6f8856], under: [0x5c9a4e, 0x6fae5c, 0x4f8a44, 0x82bd6e], meadow: [0x5aa832, 0x6fbf3f, 0x4c9a2c, 0x7fcb4d], ridge: [0xb4c05c, 0xcec96a, 0x9cab52], flower: [0xfff2b0, 0xffffff, 0xffc0d8, 0xffe066] },
-  { shore: [0xb3a56a, 0xa39660, 0xc7b87a, 0x8f8858], under: [0x8f8c40, 0xa39a48, 0x7c8038, 0xb5a654], meadow: [0xc9a33a, 0xd9b64a, 0xb58f2f, 0x9aa63e], ridge: [0xd9bf68, 0xe8cd78, 0xbaa85a], flower: [0xffe9a8, 0xffd27a, 0xfff6e0, 0xff9f57] },
-  { shore: [0x9fb277, 0x8ea468, 0xb7c48e, 0x7f9462], under: [0x548f5a, 0x67a56a, 0x487f4e, 0x7dbb78], meadow: [0x7fbf52, 0x93ce63, 0x6aa844, 0xa7d675], ridge: [0xc6ca6a, 0xdcd676, 0xaab55c], flower: [0xffffff, 0xffe38a, 0xff9ec4, 0xf6d3ff] },
+  /* v13: 자연스러운 풀·갈대·들꽃 팔레트 (채도 낮춘 실제 초목색) */
+  { shore: [0x7a8560, 0x6b7652, 0x8e9472, 0x5f6b4a], under: [0x3f5a2c, 0x4c6a35, 0x365026, 0x5d7a40], meadow: [0x4f6f2e, 0x5d7c36, 0x44622a, 0x6f8a42], ridge: [0x7a8448, 0x8c8a52, 0x6a7640], flower: [0xf2e6b4, 0xf6f2e2, 0xe8b9c4, 0xe8cf78] },
+  { shore: [0x877c56, 0x786e4c, 0x9a906a, 0x6a6146], under: [0x4f592c, 0x5e6632, 0x454e26, 0x6f763c], meadow: [0x75703a, 0x84803f, 0x696232, 0x8b8849], ridge: [0x9a8a52, 0xa89a5e, 0x857848], flower: [0xe8d09a, 0xe0b872, 0xf0e6c8, 0xd89a5e] },
+  { shore: [0x7c8460, 0x6c7654, 0x949a76, 0x5e6a4a], under: [0x3f5c3c, 0x4e6c48, 0x365236, 0x5f8058], meadow: [0x6a7c44, 0x7a8a50, 0x5c6e3c, 0x8a9a5e], ridge: [0x98945e, 0xa8a268, 0x888554], flower: [0xf8f2ea, 0xf0d884, 0xe6a8bc, 0xe2c8e8] },
 ];
 function grassExcluded(x, z) {
   for (const b of BRIDGES) { if (x > b.x0 - 0.65 && x < b.x1 + 0.65 && z > b.z0 - 0.6 && z < b.z1 + 0.6) return true; }
@@ -2600,10 +3170,10 @@ function grassExcluded(x, z) {
   });
   /* 군락별 지오메트리: 물가 갈대(길고 가는 잎), 그늘 양치(낮게 퍼진 잎), 양지 풀숲(부드러운 잎 다발), 능선 뭇풀(뾰족한 뭇풀) */
   const defs = {
-    shore: { geo: makeBladeClusterGeo(5, 3, 0.20, 1.0, 0.30, 0.085, 101), sx: [0.85, 1.30], sy: [1.05, 1.72], pal: 'shore', colMul: 0.98 },
-    understory: { geo: makeBladeClusterGeo(12, 2, 0.42, 1.0, 0.66, 0.055, 202), sx: [0.85, 1.35], sy: [0.22, 0.38], pal: 'under', colMul: 1.20 },
-    meadow: { geo: makeBladeClusterGeo(5, 2, 0.40, 1.0, 0.46, 0.095, 303), sx: [0.72, 1.24], sy: [0.36, 0.66], pal: 'meadow', colMul: 1.12 },
-    ridge: { geo: makeBladeClusterGeo(7, 2, 0.58, 1.0, 0.70, 0.060, 404), sx: [0.60, 1.02], sy: [0.30, 0.54], pal: 'ridge', colMul: 1.02 },
+    shore: { geo: makeBladeClusterGeo(5, 3, 0.20, 1.0, 0.30, 0.085, 101), sx: [0.85, 1.30], sy: [1.05, 1.72], pal: 'shore', colMul: 0.96 },
+    understory: { geo: makeBladeClusterGeo(12, 2, 0.42, 1.0, 0.66, 0.055, 202), sx: [0.85, 1.35], sy: [0.22, 0.38], pal: 'under', colMul: 1.06 },
+    meadow: { geo: makeBladeClusterGeo(5, 2, 0.40, 1.0, 0.46, 0.095, 303), sx: [0.72, 1.24], sy: [0.36, 0.66], pal: 'meadow', colMul: 1.04 },
+    ridge: { geo: makeBladeClusterGeo(7, 2, 0.58, 1.0, 0.70, 0.060, 404), sx: [0.60, 1.02], sy: [0.30, 0.54], pal: 'ridge', colMul: 0.98 },
   };
   const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _v = new T.Vector3(), _s = new T.Vector3(), _c = new T.Color();
   for (const zone in defs) {
@@ -2633,7 +3203,7 @@ function grassExcluded(x, z) {
   /* 들꽃: 작은 꼭지(옥타헤드론) — 크림·노랑·라벤더·흰색 */
   if (grassFlowers.length) {
     const fg = new T.OctahedronGeometry(0.5, 0);
-    const fm = new T.MeshStandardMaterial({ roughness: 0.7, metalness: 0.0, emissive: new T.Color(0x332a10).convertSRGBToLinear(), emissiveIntensity: 0.25 });
+    const fm = new T.MeshStandardMaterial({ roughness: 0.78, metalness: 0.0, emissive: new T.Color(0x2a2414).convertSRGBToLinear(), emissiveIntensity: 0.14 });
     const im = new T.InstancedMesh(fg, fm, grassFlowers.length);
     im.frustumCulled = false;
     for (let i = 0; i < grassFlowers.length; i++) {
@@ -2922,11 +3492,11 @@ let pickupMesh = null;
   /* v5: 더 굵고 또렷한 통나무 */
   /* v11: 껍질 텍스처 옆면 + 나이테 텍스처 단면 (재질 배열 = InstancedMesh 그룹별 드로우) */
   const g = new T.CylinderGeometry(0.235, 0.235, 1.06, 7);
-  const bt = TEX.bark(1);
-  const mSide = new T.MeshStandardMaterial({ flatShading: true, roughness: 0.88, metalness: 0.0, map: bt.alb, bumpMap: bt.bmp, bumpScale: 0.03 });
-  mSide.color.setRGB(4.4, 4.0, 3.6);
-  const mCap = new T.MeshStandardMaterial({ flatShading: true, roughness: 0.68, metalness: 0.0, map: TEX.ring() });
-  mCap.color.setRGB(1.22, 1.16, 1.05);
+  const bt0 = TEX.bark(1);
+  const mSide = new T.MeshStandardMaterial({ flatShading: false, roughness: 0.92, metalness: 0.0, map: bt0.alb, bumpMap: bt0.bmp, bumpScale: 0.03 });
+  mSide.color.setRGB(3.25, 3.0, 2.72);
+  const mCap = new T.MeshStandardMaterial({ flatShading: false, roughness: 0.72, metalness: 0.0, map: TEX.ring() });
+  mCap.color.setRGB(1.02, 0.98, 0.92);
   pickupMesh = new T.InstancedMesh(g, [mSide, mCap, mCap], MAXP);
   pickupMesh.frustumCulled = false;
   const zero = new T.Matrix4().makeScale(0, 0, 0);
@@ -3019,13 +3589,14 @@ function spawnDecoLog(delay, dur) {
    03 · 10단계 랜드마크 (완성 시 톡톡 튀어오르며 지어짐)
    ============================================================ */
 const LM_COL = {
-  wood: 0xa9723f, woodD: 0x7c5027, woodL: 0xc99358, woodPale: 0xd9b88c,
-  roof: 0xb3542f, roofD: 0x8f3e22, stone: 0xc9c0b0, stoneD: 0xa8998a,
-  cream: 0xf2e2c2, gold: 0xffc94a, goldD: 0xd99a1f, red: 0xb0452f, dark: 0x3c3a40,
-  water: 0x4fc8cf, glass: 0xbde6ee, metal: 0x9aa1a8, steel: 0xc9d1d8,
+  /* v13: 실사 목재·기와·석재·철골 팔레트 */
+  wood: 0x9a6c3e, woodD: 0x6f4a28, woodL: 0xb98b55, woodPale: 0xcaa77c,
+  roof: 0x9c4a30, roofD: 0x7a3a26, stone: 0xb7ac99, stoneD: 0x968b79,
+  cream: 0xe2d2b2, gold: 0xefbc46, goldD: 0xbe8824, red: 0x9a4131, dark: 0x33333a,
+  water: 0x2f7d8e, glass: 0xa6ccd6, metal: 0x8d949b, steel: 0xb6c0c8,
 };
-const GOLD_OPT = { emissive: 0x8a5a00, emissiveIntensity: 0.5, roughness: 0.36, metalness: 0.5 };
-const GOLD_SOFT = { emissive: 0x6e4a00, emissiveIntensity: 0.32, roughness: 0.4, metalness: 0.35 };
+const GOLD_OPT = { emissive: 0x7a4e00, emissiveIntensity: 0.26, roughness: 0.34, metalness: 0.62 };
+const GOLD_SOFT = { emissive: 0x5e3e00, emissiveIntensity: 0.16, roughness: 0.4, metalness: 0.42 };
 
 /* 1 · 통나무 징검다리 (섬1 → 섬2) */
 function lmBridge1() {
@@ -3664,6 +4235,95 @@ vmSun.position.set(0.7, 1.1, 1.2);
 vmScene.add(vmSun);
 vmScene.add(new T.AmbientLight(new T.Color(0xfff0dd).convertSRGBToLinear(), 0.08));
 
+/* ============================================================
+   v13: 실사 손·팔 빌더 (공용)
+   · makeGripHand: 막대를 감싸 쥔 손(손등·손가락 4개·엄지·손목). 미터 단위.
+       원점 = 잡는 막대 중심, +X = 손등 바깥(둘레), +Y = 막대 축, +Z = 손등이 보이는 쪽
+   · buildArmUnit: 소매 → 걷어 올린 소매 끝 → 맨팔뚝 (y 0..1 단위 길이)
+   ============================================================ */
+const HAND_MAT = (function () {
+  const skinTex = TEX.skin(), fabTex = TEX.fabric();
+  const mk = (hex, o) => new T.MeshStandardMaterial(Object.assign({ color: new T.Color(hex).convertSRGBToLinear(), roughness: 0.6, metalness: 0.0 }, o || {}));
+  return {
+    skin: mk(0xdba47a, { map: skinTex, roughness: 0.56 }),
+    skinD: mk(0xc8916a, { map: skinTex, roughness: 0.62 }),
+    skinL: mk(0xe6b48b, { map: skinTex, roughness: 0.54 }),
+    nail: mk(0xeac6aa, { roughness: 0.40 }),
+    sleeve: mk(0x5c4a3c, { map: fabTex, roughness: 0.94 }),
+    sleeveD: mk(0x4a3a2f, { map: fabTex, roughness: 0.95 }),
+    cuff: mk(0xc9b592, { map: fabTex, roughness: 0.9 }),
+  };
+})();
+const HAND_GEO = {
+  sph: new T.SphereGeometry(0.5, 12, 10),
+  cyl: new T.CylinderGeometry(0.5, 0.5, 1, 10),
+};
+function makeGripHand(o) {
+  o = o || {};
+  const R = o.R || 0.03, side = o.side || 1, K = o.scale || 1;
+  const g = new T.Group();
+  const add = (mat, geo, sx, sy, sz, x, y, z, rx, ry, rz) => {
+    const m = new T.Mesh(geo, mat);
+    m.scale.set(sx * K, sy * K, sz * K); m.position.set(x * K, y * K, z * K);
+    if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz;
+    g.add(m); return m;
+  };
+  /* 손등 */
+  add(HAND_MAT.skin, HAND_GEO.sph, 0.094, 0.100, 0.050, 0.018, 0, R + 0.026);
+  add(HAND_MAT.skinD, HAND_GEO.sph, 0.070, 0.086, 0.045, -0.022, 0, R + 0.052);
+  /* 손목 연결부 */
+  add(HAND_MAT.skinD, HAND_GEO.sph, 0.070, 0.074, 0.060, -0.054, 0, R + 0.070, 0, 0, 0.5);
+  /* 손가락 4개: 막대를 바깥둘레(+X) → 먼쪽(-Z)으로 감아쥐는 토러스 호 */
+  const yOff = [-0.0345, -0.0115, 0.0115, 0.0345];
+  const fr = [0.0102, 0.0112, 0.0108, 0.0094];
+  const fArc = [2.42, 2.70, 2.64, 2.36];
+  const fPhi = [-1.34, -1.42, -1.40, -1.28];
+  for (let k = 0; k < 4; k++) {
+    const rt = R + fr[k] * 0.80;
+    const tg = new T.TorusGeometry(rt, fr[k], 6, 9, fArc[k]);
+    tg.rotateZ(fPhi[k]); tg.rotateX(Math.PI / 2);
+    const fm = add(k % 2 ? HAND_MAT.skin : HAND_MAT.skinL, tg, 1, 1, 1, 0.004, yOff[k], 0);
+    /* 손가락 양끝 마감(둥근 관절·손끝) */
+    const p0 = fPhi[k], p1 = fPhi[k] + fArc[k];
+    add(HAND_MAT.skinL, HAND_GEO.sph, fr[k] * 2.0, fr[k] * 2.05, fr[k] * 2.0, 0.004 + Math.cos(p1) * rt, yOff[k], Math.sin(p1) * rt);
+    add(HAND_MAT.skinD, HAND_GEO.sph, fr[k] * 2.2, fr[k] * 2.15, fr[k] * 2.2, 0.004 + Math.cos(p0) * rt, yOff[k], Math.sin(p0) * rt);
+  }
+  /* 손가락 관절 너클 */
+  for (let k = 0; k < 4; k++) add(HAND_MAT.skinL, HAND_GEO.sph, 0.022, 0.022, 0.020, 0.050, yOff[k], R + 0.032);
+  /* 엄지: 안쪽(-X)으로 감아 누르는 굵은 호 + 손가락 밑 둥근 살 */
+  const trt = R + 0.0135;
+  const ttg = new T.TorusGeometry(trt, 0.0125, 6, 8, 1.72);
+  ttg.rotateZ(1.02); ttg.rotateX(Math.PI / 2);
+  add(HAND_MAT.skinL, ttg, 1, 1, 1, 0.002, side * 0.041, 0);
+  add(HAND_MAT.skinL, HAND_GEO.sph, 0.027, 0.030, 0.026, 0.002 + Math.cos(2.74) * trt, side * 0.041, Math.sin(2.74) * trt);
+  add(HAND_MAT.skinL, HAND_GEO.sph, 0.050, 0.040, 0.038, -0.010, side * 0.030, R + 0.034);
+  g.userData = { R: R, K: K, wrist: new T.Vector3(-0.070 * K, 0, (R + 0.074) * K) };
+  return g;
+}
+function buildArmUnit() {
+  const g = new T.Group();
+  const mkMesh = (geo, mat, sx, sy, sz, y) => { const m = new T.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.y = y; g.add(m); return m; };
+  /* 소매(어깨쪽 굵게 → 소매 끝) → 걷어 올린 소매 롤 → 짧은 맨팔뚝 → 손목 (v13: 소매가 손목 근처까지 올라와 바닥 모서리에서도 소매가 보임) */
+  mkMesh(new T.CylinderGeometry(0.056, 0.074, 0.62, 12), HAND_MAT.sleeve, 1, 1, 1, 0.31);
+  mkMesh(new T.CylinderGeometry(0.061, 0.064, 0.095, 12), HAND_MAT.cuff, 1, 1, 1, 0.668);
+  mkMesh(new T.CylinderGeometry(0.039, 0.052, 0.25, 12), HAND_MAT.skin, 1, 1, 1, 0.835);
+  mkMesh(new T.SphereGeometry(0.039, 10, 8), HAND_MAT.skinD, 1.15, 1.0, 1.1, 0.965);
+  return g;
+}
+/* 막대 축/손등 방향으로 손 쿼터니언 만들기 */
+const _hAxY = new T.Vector3(), _hAxZ = new T.Vector3(), _hAxX = new T.Vector3(), _hBas = new T.Matrix4();
+function gripQuat(axis, back) {
+  _hAxY.set(axis[0], axis[1], axis[2]).normalize();
+  _hAxZ.set(back[0], back[1], back[2]);
+  _hAxZ.addScaledVector(_hAxY, -_hAxZ.dot(_hAxY)).normalize();
+  _hAxX.crossVectors(_hAxY, _hAxZ);
+  _hBas.makeBasis(_hAxX, _hAxY, _hAxZ);
+  return new T.Quaternion().setFromRotationMatrix(_hBas);
+}
+const _armUp = new T.Vector3(0, 1, 0);
+const _hz = new T.Vector3(0, 0, 1), _hx = new T.Vector3(1, 0, 0);
+const _hv1 = new T.Vector3(), _hv2 = new T.Vector3(), _hv3 = new T.Vector3();
+
 const vmRoot = new T.Group();
 vmRoot.position.set(0.26, -0.46, -1.02);
 vmRoot.scale.set(0.80, 0.80, 0.80);
@@ -3671,16 +4331,23 @@ vmScene.add(vmRoot);
 const vmPivot = new T.Group();
 vmRoot.add(vmPivot);
 
-/* 팔 + 손 */
-(function buildHand() {
-  box(vmPivot, 0x9a5a34, 0.17, 0.44, 0.18, 0.13, -0.22, 0.19, 0, 0.85, -0.42);
-  box(vmPivot, 0xc07a45, 0.185, 0.09, 0.195, 0.118, -0.215, 0.17, 0, 0.85, -0.42);
-  box(vmPivot, 0xd9a56b, 0.185, 0.1, 0.195, 0.062, -0.095, 0.075, 0, 0.85, -0.42);
-  box(vmPivot, 0xf1c39a, 0.155, 0.17, 0.165, 0, 0.02, 0, 0, 0, 0.05);
-  box(vmPivot, 0xe9b78c, 0.05, 0.14, 0.16, 0.082, 0.05, 0.01, 0, 0, 0.1);
-  box(vmPivot, 0xe2ae84, 0.05, 0.13, 0.16, 0.082, -0.045, 0.01, 0, 0, 0.14);
-  box(vmPivot, 0xe2ae84, 0.05, 0.12, 0.16, 0.082, -0.135, 0.01, 0, 0, 0.18);
-  box(vmPivot, 0xf1c39a, 0.055, 0.12, 0.15, -0.075, 0.075, -0.03, 0, 0, -0.4);
+/* 팔 + 손 (v13: 실사 톤 손 — 자루/전기톱 리어핸들을 쥔 오른손 + 소매 팔뚝) */
+const vmHand = (function buildHand() {
+  const h = makeGripHand({ R: 0.036, side: 1, scale: 1.0 });
+  h.quaternion.copy(gripQuat([0, 1, 0], [0.32, 0, 0.95]));
+  vmPivot.add(h);
+  /* 팔: 손목 → 화면 오른쪽 아래(어깨)로 이어지는 소매 팔뚝 */
+  const arm = buildArmUnit();
+  const wrist = h.userData.wrist.clone().applyQuaternion(h.quaternion);
+  const elbow = new T.Vector3(0.225, -0.40, 0.235);
+  const dir = wrist.clone().sub(elbow);
+  const len = dir.length();
+  arm.position.copy(elbow);
+  arm.quaternion.setFromUnitVectors(_armUp, dir.normalize());
+  arm.scale.set(1.35, len, 1.35);
+  vmPivot.add(arm);
+  h.userData.arm = arm; h.userData.elbow = elbow;
+  return h;
 })();
 
 const toolHolder = new T.Group();
@@ -4067,10 +4734,10 @@ const CARRY_POS = CARRY_POS_BARE;   /* 이전 이름 호환 */
 (function buildCarryViewmodel() {
   const barkA = 0x8a5a34, barkB = 0x7c5030, barkD = 0x6f4627, grain = 0x5e3a1e, sap = 0xe8c488, sap2 = 0xcf9f60;
   const vmLogBarkT = TEX.bark(0);
-  const vmLogBark = new T.MeshStandardMaterial({ roughness: 0.9, flatShading: true, map: vmLogBarkT.alb, bumpMap: vmLogBarkT.bmp, bumpScale: 0.022 });
-  vmLogBark.color.setRGB(1.85, 1.72, 1.55);
-  const vmRingMat = new T.MeshStandardMaterial({ roughness: 0.66, flatShading: true, map: TEX.ring() });
-  vmRingMat.color.setRGB(1.2, 1.14, 1.03);
+  const vmLogBark = new T.MeshStandardMaterial({ roughness: 0.92, flatShading: false, map: vmLogBarkT.alb, bumpMap: vmLogBarkT.bmp, bumpScale: 0.022 });
+  vmLogBark.color.setRGB(1.55, 1.46, 1.34);
+  const vmRingMat = new T.MeshStandardMaterial({ roughness: 0.72, flatShading: false, map: TEX.ring() });
+  vmRingMat.color.setRGB(1.02, 0.98, 0.92);
   const skin = 0xd99a6c, skinD = 0xcd8b5e, skinL = 0xe4aa7a, sleeve = 0x7d3f25, cuffC = 0xd8c4a0;
 
   function bar(parent, color, p0, p1, w, d, opts) {
@@ -4125,38 +4792,43 @@ const CARRY_POS = CARRY_POS_BARE;   /* 이전 이름 호환 */
     carryLogObjs.push(lg);
   }
 
-  /* 양팔: 아래 양쪽 모서리에서 올라와 통나무 양끝을 손바닥으로 받치고 손가락을 앞쪽으로 감아쥔다 */
+  /* 양팔 (v13): 부드러운 원통 소매·맨팔뚝 + 둥근 손바닥·손가락으로 통나무 양끝을 받친다 */
+  function barR(parent, mat, p0, p1, r0, r1) {
+    const a = new T.Vector3(p0[0], p0[1], p0[2]), b = new T.Vector3(p1[0], p1[1], p1[2]);
+    const len = a.distanceTo(b);
+    const geo = new T.CylinderGeometry(r1, r0, len, 10, 1, false);
+    const m = new T.Mesh(geo, mat);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    parent.add(m); return m;
+  }
+  const HG2 = { sph: new T.SphereGeometry(0.5, 12, 10) };
+  function ell(parent, mat, sx, sy, sz, x, y, z, rx, ry, rz) {
+    const m = new T.Mesh(HG2.sph, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z);
+    if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz;
+    parent.add(m); return m;
+  }
   for (const s of [-1, 1]) {
-    /* 셔터 소매 → 걷어 올린 소매 끝 → 맨살 팔뚝 */
-    bar(armGroup, sleeve, [s * 0.80, -0.93, -0.56], [s * 0.615, -0.535, -0.855], 0.215, 0.215);
-    bar(armGroup, sleeve, [s * 0.60, -0.62, -0.75], [s * 0.575, -0.50, -0.86], 0.235, 0.235);
-    bar(armGroup, cuffC, [s * 0.625, -0.535, -0.862], [s * 0.565, -0.465, -0.898], 0.225, 0.225);
-    bar(armGroup, skinD, [s * 0.555, -0.452, -0.905], [s * 0.475, -0.385, -0.932], 0.145, 0.145);
-    /* 손바닥 (위를 향해 통나무 밑을 받침) */
-    const palm = new T.Mesh(new T.BoxGeometry(0.165, 0.068, 0.20), M(skin, { roughness: 0.8, flatShading: true }));
-    palm.position.set(s * 0.422, -0.402, -0.928);
-    palm.rotation.z = s * 0.16;
-    armGroup.add(palm);
-    /* 손등 연결부 */
-    const back = new T.Mesh(new T.BoxGeometry(0.16, 0.07, 0.06), M(skinD, { roughness: 0.82, flatShading: true }));
-    back.position.set(s * 0.418, -0.37, -0.862);
-    back.rotation.z = s * 0.14;
-    armGroup.add(back);
-    /* 손가락 4개: 통나무 앞면을 밑에서 위로 감아쥠 (손가락마다 마디 높이가 조금씩 다름) */
+    /* 셔터 소매 → 걷어 올린 소매 롤 → 맨살 팔뚝 */
+    barR(armGroup, HAND_MAT.sleeve, [s * 0.80, -0.93, -0.56], [s * 0.625, -0.560, -0.842], 0.120, 0.108);
+    barR(armGroup, HAND_MAT.sleeveD, [s * 0.612, -0.590, -0.800], [s * 0.578, -0.505, -0.862], 0.124, 0.120);
+    barR(armGroup, HAND_MAT.cuff, [s * 0.578, -0.512, -0.860], [s * 0.556, -0.470, -0.886], 0.121, 0.113);
+    barR(armGroup, HAND_MAT.skinD, [s * 0.556, -0.468, -0.886], [s * 0.474, -0.392, -0.932], 0.072, 0.064);
+    /* 손목 → 손바닥 (위를 향해 통나무 밑을 받침) */
+    ell(armGroup, HAND_MAT.skinD, 0.098, 0.088, 0.105, s * 0.462, -0.386, -0.922, 0, 0, s * 0.12);
+    ell(armGroup, HAND_MAT.skin, 0.178, 0.072, 0.208, s * 0.422, -0.402, -0.928, 0, 0, s * 0.16);
+    ell(armGroup, HAND_MAT.skinD, 0.168, 0.072, 0.078, s * 0.418, -0.372, -0.862, 0, 0, s * 0.14);
+    /* 손가락 4개: 통나무 앞면을 밑에서 위로 감아쥠 (둥근 마디 + 손끝) */
     const fh = [0.116, 0.134, 0.128, 0.110];
     const frx = [-0.30, -0.24, -0.26, -0.34];
     for (let k = 0; k < 4; k++) {
       const fx = s * (0.340 + k * 0.052);
-      const f = new T.Mesh(new T.BoxGeometry(0.043, fh[k], 0.056), M(k % 2 ? skin : skinL, { roughness: 0.82, flatShading: true }));
-      f.position.set(fx, -0.318 + fh[k] * 0.42, -0.847 + k * 0.005);
-      f.rotation.x = frx[k]; f.rotation.z = -s * 0.10;
-      armGroup.add(f);
+      const fm = k % 2 ? HAND_MAT.skin : HAND_MAT.skinL;
+      ell(armGroup, fm, 0.050, fh[k], 0.060, fx, -0.318 + fh[k] * 0.42, -0.847 + k * 0.005, frx[k], 0, -s * 0.10);
+      ell(armGroup, fm, 0.048, 0.052, 0.052, fx, -0.300 + fh[k] * 0.52, -0.826 + k * 0.005, frx[k], 0, -s * 0.10);
     }
     /* 엄지: 통나무 위쪽을 눌러줌 */
-    const th = new T.Mesh(new T.BoxGeometry(0.05, 0.05, 0.135), M(skinL, { roughness: 0.82, flatShading: true }));
-    th.position.set(s * 0.425, -0.212, -0.905);
-    th.rotation.z = -s * 0.34; th.rotation.x = 0.10; th.rotation.y = -s * 0.35;
-    armGroup.add(th);
+    ell(armGroup, HAND_MAT.skinL, 0.056, 0.056, 0.152, s * 0.425, -0.214, -0.905, 0.10, -s * 0.35, -s * 0.34);
   }
 
   /* ---- v11: 나무 지게 — 등에 메는 끈·기둥 끝만 화면 가장자리에 은은하게 (손은 자유롭게 도끼질) ---- */
@@ -4393,6 +5065,17 @@ function vRing(parent, x, z, r, colorHex) {
   parent.add(m);
   return m;
 }
+function vBeamGrip(parent, a, b, w, d, grips, hex) {
+  const mat = new T.MeshStandardMaterial({ color: new T.Color(hex || 0x3d3a36).convertSRGBToLinear(), roughness: 0.86, metalness: 0.02, map: TEX.fabric(), emissive: new T.Color(0x4a2c08).convertSRGBToLinear(), emissiveIntensity: 0.16 });
+  const va = new T.Vector3(a[0], a[1], a[2]), vb = new T.Vector3(b[0], b[1], b[2]);
+  const len = va.distanceTo(vb);
+  const m = new T.Mesh(new T.BoxGeometry(w, len, d), mat);
+  m.position.copy(va).add(vb).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
+  parent.add(m);
+  if (grips) grips.push(mat);
+  return m;
+}
 function vGlowGrip(parent, x, y, z, w, h, d, grips) {
   const mat = new T.MeshStandardMaterial({ color: new T.Color(0x764826).convertSRGBToLinear(), emissive: new T.Color(0x6e4208).convertSRGBToLinear(), emissiveIntensity: 0.24, roughness: 0.72, flatShading: true });
   const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
@@ -4400,6 +5083,46 @@ function vGlowGrip(parent, x, y, z, w, h, d, grips) {
   parent.add(m);
   if (grips) grips.push(mat);
   return m;
+}
+
+/* ---------- v13: 수레 끌기 양손 손잡이 파지 ---------- */
+function buildCartPullHands(parent, scale, defs) {
+  const k = 1 / scale;
+  const hands = [], arms = [];
+  for (const d of defs) {
+    const h = makeGripHand({ R: d.tubeR * scale, side: d.side, scale: 1.0 });
+    h.quaternion.copy(gripQuat(d.axis, d.back));
+    h.position.set(d.p[0], d.p[1], d.p[2]);
+    h.scale.setScalar(k);
+    h.visible = false;
+    parent.add(h);
+    hands.push(h);
+    const arm = buildArmUnit();
+    arm.visible = false;
+    parent.add(arm);
+    arms.push(arm);
+    /* 손목 → 화면 아래 바깥 어깨(elbow)로 뻗는 팔 */
+    const wrist = h.userData.wrist.clone().applyQuaternion(h.quaternion).multiplyScalar(k).add(h.position);
+    const elbow = new T.Vector3(d.elbow[0], d.elbow[1], d.elbow[2]);
+    const dir = wrist.clone().sub(elbow);
+    const len = dir.length();
+    arm.position.copy(elbow);
+    arm.quaternion.setFromUnitVectors(_armUp, dir.normalize());
+    arm.scale.set(k, len, k);
+    arm.userData.baseScale = arm.scale.clone();
+  }
+  return { hands: hands, arms: arms, defs: defs, scale: scale, visible: false };
+}
+function setPullHands(v, on, walkPhase, moveLen) {
+  const ph = v && v.pullHands; if (!ph) return;
+  ph.visible = on;
+  const sq = 1 + (on && moveLen > 0.05 ? Math.sin((walkPhase || 0) * 2.0) * 0.012 * moveLen : 0);
+  const k = 1 / ph.scale;
+  for (let i = 0; i < ph.hands.length; i++) {
+    const h = ph.hands[i]; if (h.visible !== on) h.visible = on;
+    const a = ph.arms[i]; if (a.visible !== on) a.visible = on;
+    if (on) h.scale.setScalar(k * sq);
+  }
 }
 
 /* ---------- Tier 2: 나무 손수레 (앞바퀴 1개 살바퀴 + 나무 손잡이 2개 + 통나무 칸) ---------- */
@@ -4425,10 +5148,9 @@ function buildWheelbarrow() {
   box(g, woodD, 0.02, 0.05, 0.70, -0.383, 0.60, 0.06);
   box(g, woodD, 0.02, 0.05, 0.70, 0.383, 0.60, 0.06);
   for (const s of [-1, 1]) {
-    /* 손잡이 두 개 (플레이어 쪽으로) + 손잡이 감개 (v11: 주황 그립 = 잡는 곳) */
-    vBeam(g, woodD, [s * 0.30, 0.47, 0.34], [s * 0.34, 0.655, 1.04], 0.062, 0.062);
-    vGlowGrip(g, s * 0.335, 0.643, 0.985, 0.082, 0.082, 0.20, grips);
-    vGlowGrip(g, s * 0.338, 0.650, 1.045, 0.094, 0.094, 0.07, grips);
+    /* v13: 손이 닿는 허리 높이 손잡이(앞으로 솟는 각도) + 고무 그립 */
+    vBeam(g, woodD, [s * 0.30, 0.47, 0.34], [s * 0.335, 0.805, 0.99], 0.062, 0.062);
+    vBeamGrip(g, [s * 0.3265, 0.720, 0.817], [s * 0.3345, 0.800, 0.981], 0.074, 0.074, grips);
     /* 뒤 다리 */
     vBeam(g, woodD, [s * 0.29, 0.45, 0.40], [s * 0.30, 0.02, 0.46], 0.052, 0.052);
     /* 판 고정 쇠못 */
@@ -4436,15 +5158,20 @@ function buildWheelbarrow() {
   }
   box(g, iron, 0.74, 0.03, 0.05, 0, 0.47, -0.335);
   vShadow(g, 0.62);
-  const handleRing = vRing(g, 0, 1.02, 0.40, 0xffc861);
+  const handleRing = vRing(g, 0, 0.98, 0.40, 0xffc861);
   const bedRing = vRing(g, 0, 0.06, 0.62, 0x9fe8ff);
   /* v12: 손 가까이 바짝 끌기 (dist 2.95 → 2.00) */
   const v = { group: g, wheels: wheels, wheelR: 0.24, dist: 2.00, offX: 0.20, scale: 1.24, tuck: 1.8, spawnDist: 1.90,
     handleRing: handleRing, bedRing: bedRing, gripMats: grips,
-    ios: { handle: { x: 0, y: 0.66, z: 1.02 }, bed: { x: 0, y: 0.60, z: 0.06, r: 2.5 }, spot: null },
+    ios: { handle: { x: 0, y: 0.79, z: 0.96 }, bed: { x: 0, y: 0.60, z: 0.06, r: 2.5 }, spot: null },
     foot: { hw: 0.46, hl: 0.72 },
     cfg: { rows: [-0.21, -0.07, 0.07, 0.21], layers: [0.585, 0.73, 0.875], x0: 0, logScale: 0.94 } };
   v.cargo = vCargo(g, v.cfg);
+  /* v13: 끌 때 양손이 잡는 손잡이 자리 (좌·우) */
+  v.pullHands = buildCartPullHands(g, v.scale, [
+    { side: -1, p: [-0.330, 0.768, 0.925], axis: [0.054, 0.46, 0.886], back: [0, 0.90, -0.44], tubeR: 0.033, elbow: [-0.50, 0.44, 1.86] },
+    { side: 1, p: [0.330, 0.768, 0.925], axis: [-0.054, 0.46, 0.886], back: [0, 0.90, -0.44], tubeR: 0.033, elbow: [0.50, 0.44, 1.86] },
+  ]);
   return v;
 }
 
@@ -4466,23 +5193,28 @@ function buildSteelCart() {
   box(g, blue, 0.90, 0.07, 0.05, 0, 0.21, 0.525);
   /* 파란 튜브 밀대 손잡이 */
   for (const s of [-1, 1]) {
-    vBeam(g, blue, [s * 0.37, 0.25, 0.45], [s * 0.37, 0.82, 0.57], 0.052, 0.052, { roughness: 0.5, metalness: 0.25 });
-    vBeam(g, steel, [s * 0.37, 0.46, 0.50], [s * 0.37, 0.27, 0.22], 0.036, 0.036, { roughness: 0.45, metalness: 0.3 });
+    /* v13: 손이 닿는 높이로 올린 파란 튜브 밀대 */
+    vBeam(g, blue, [s * 0.37, 0.25, 0.45], [s * 0.37, 0.98, 0.52], 0.052, 0.052, { roughness: 0.5, metalness: 0.25 });
+    vBeam(g, steel, [s * 0.37, 0.60, 0.485], [s * 0.37, 0.27, 0.22], 0.036, 0.036, { roughness: 0.45, metalness: 0.3 });
   }
-  vBeam(g, blue, [-0.40, 0.82, 0.57], [0.40, 0.82, 0.57], 0.062, 0.062, { roughness: 0.5, metalness: 0.25 });
-  vGlowGrip(g, 0, 0.82, 0.57, 0.46, 0.078, 0.086, grips);
-  box(g, dark, 0.09, 0.076, 0.082, -0.365, 0.82, 0.57);
-  box(g, dark, 0.09, 0.076, 0.082, 0.365, 0.82, 0.57);
+  vBeam(g, blue, [-0.40, 0.98, 0.52], [0.40, 0.98, 0.52], 0.062, 0.062, { roughness: 0.5, metalness: 0.25 });
+  vGlowGrip(g, 0, 0.98, 0.52, 0.50, 0.078, 0.086, grips);
+  box(g, dark, 0.085, 0.076, 0.082, -0.365, 0.98, 0.52);
+  box(g, dark, 0.085, 0.076, 0.082, 0.365, 0.98, 0.52);
   vShadow(g, 0.62);
-  const handleRing = vRing(g, 0, 0.56, 0.42, 0xffc861);
+  const handleRing = vRing(g, 0, 0.52, 0.42, 0xffc861);
   const bedRing = vRing(g, 0, 0.0, 0.62, 0x9fe8ff);
   /* v12: 손 가까이 바짝 끌기 (dist 3.15 → 1.58) */
   const v = { group: g, wheels: wheels, wheelR: 0.105, dist: 1.58, offX: 0.16, scale: 1.22, tuck: 1.6, spawnDist: 1.65,
     handleRing: handleRing, bedRing: bedRing, gripMats: grips,
-    ios: { handle: { x: 0, y: 0.82, z: 0.58 }, bed: { x: 0, y: 0.34, z: 0.0, r: 2.5 }, spot: null },
+    ios: { handle: { x: 0, y: 0.96, z: 0.53 }, bed: { x: 0, y: 0.34, z: 0.0, r: 2.5 }, spot: null },
     foot: { hw: 0.50, hl: 0.58 },
     cfg: { rows: [-0.18, 0.0, 0.18], layers: [0.365, 0.51, 0.655, 0.80], x0: 0, logScale: 0.94 } };
   v.cargo = vCargo(g, v.cfg);
+  v.pullHands = buildCartPullHands(g, v.scale, [
+    { side: -1, p: [-0.295, 0.98, 0.52], axis: [-1, 0, 0], back: [0, 0.90, -0.44], tubeR: 0.035, elbow: [-0.42, 0.62, 1.56] },
+    { side: 1, p: [0.295, 0.98, 0.52], axis: [1, 0, 0], back: [0, 0.90, -0.44], tubeR: 0.035, elbow: [0.42, 0.62, 1.56] },
+  ]);
   return v;
 }
 
@@ -4521,22 +5253,79 @@ function buildWagon() {
   for (const z of [-0.60, 0.60]) {
     box(g, iron, 1.14, 0.035, 0.065, 0, 0.60, z);
   }
-  /* 밀대 손잡이 (없음: 수레 고삐 대신 뒤쪽 손잡이 봉) */
+  /* v13: 몸체 뒤 옆에서 살짝 안쪽으로 모이는 손잡이 봉 (손이 닿는 허리 높이) */
   for (const s of [-1, 1]) {
-    vBeam(g, woodD, [s * 0.44, 0.56, 0.70], [s * 0.46, 0.745, 1.12], 0.075, 0.075);
-    vGlowGrip(g, s * 0.46, 0.737, 1.06, 0.10, 0.10, 0.16, grips);
+    vBeam(g, woodD, [s * 0.47, 0.58, 0.72], [s * 0.335, 0.78, 1.02], 0.065, 0.065);
+    vBeamGrip(g, [s * 0.401, 0.728, 0.941], [s * 0.336, 0.777, 1.017], 0.082, 0.082, grips);
   }
   vShadow(g, 0.86);
-  const handleRing = vRing(g, 0, 1.06, 0.44, 0xffc861);
+  const handleRing = vRing(g, 0, 1.00, 0.44, 0xffc861);
   const bedRing = vRing(g, 0, 0.0, 0.86, 0x9fe8ff);
   /* v12: 훨씬 커진 대형 수레 (scale 1.15 → 1.65, 1.85m × 2.5m) + 손 가까이 (dist 2.48) + 적재함 20칸 보이기 */
   const v = { group: g, wheels: wheels, wheelR: 0.28, dist: 2.48, offX: 0.16, scale: 1.65, tuck: 2.0, spawnDist: 2.60,
     handleRing: handleRing, bedRing: bedRing, gripMats: grips,
-    ios: { handle: { x: 0, y: 0.74, z: 1.05 }, bed: { x: 0, y: 0.72, z: 0.0, r: 3.1 }, spot: null },
+    ios: { handle: { x: 0, y: 0.77, z: 1.0 }, bed: { x: 0, y: 0.72, z: 0.0, r: 3.1 }, spot: null },
     foot: { hw: 0.62, hl: 0.80 },
     cfg: { rows: [-0.29, -0.145, 0.0, 0.145, 0.29], layers: [0.69, 0.835, 0.98, 1.125], x0: 0, logScale: 0.90 } };
   v.cargo = vCargo(g, v.cfg);
+  v.pullHands = buildCartPullHands(g, v.scale, [
+    { side: -1, p: [-0.358, 0.752, 0.978], axis: [0.135, 0.20, 0.30], back: [0, 0.92, -0.39], tubeR: 0.036, elbow: [-0.52, 0.42, 1.96] },
+    { side: 1, p: [0.358, 0.752, 0.978], axis: [-0.135, 0.20, 0.30], back: [0, 0.92, -0.39], tubeR: 0.036, elbow: [0.52, 0.42, 1.96] },
+  ]);
   return v;
+}
+
+/* ---------- v13: 트럭 운전석 양손 핸들 파지 ---------- */
+function buildSteerGripHands(truckG, steerG, steerRotor, R, tubeR) {
+  const SC = 1.75;                 /* 트럭 그룹 스케일(1.75)과 동일 */
+  const k = 1 / SC;
+  const hands = [], arms = [];
+  /* 왼손 10시(145°), 오른손 2시(35°) */
+  const defs = [
+    { theta: 2.531, side: -1, shoulder: new T.Vector3(-0.26 - 0.235, 0.93, -0.30) },
+    { theta: 0.611, side: 1, shoulder: new T.Vector3(-0.26 + 0.235, 0.93, -0.30) },
+  ];
+  for (const d of defs) {
+    const h = makeGripHand({ R: tubeR * SC, side: d.side, scale: 1.0 });
+    h.position.set(R * Math.cos(d.theta), R * Math.sin(d.theta), 0);
+    h.rotation.z = d.theta;
+    h.scale.setScalar(k);
+    h.visible = false;
+    steerRotor.add(h);
+    hands.push(h);
+    const arm = buildArmUnit();
+    arm.visible = false;
+    truckG.add(arm);
+    arms.push(arm);
+  }
+  return { hands: hands, arms: arms, R: R, tubeR: tubeR, defs: defs, scale: SC, visible: false };
+}
+function updateSteerHands(v, on) {
+  const sh = v && v.steerHands; if (!sh) return;
+  if (sh._on === on) { /* 가시성 상태만 갱신 */ } else { sh._on = on; }
+  for (let i = 0; i < sh.hands.length; i++) {
+    const h = sh.hands[i]; if (h.visible !== on) h.visible = on;
+    const a = sh.arms[i]; if (a.visible !== on) a.visible = on;
+  }
+  sh.visible = on;
+  if (!on) return;
+  const k = 1 / sh.scale;
+  const rot = v.steerRotor ? v.steerRotor.rotation.z : 0;
+  const tilt = v.steerTilt || -0.42;
+  for (let i = 0; i < sh.hands.length; i++) {
+    const d = sh.defs[i], h = sh.hands[i], arm = sh.arms[i];
+    /* 손목: 손 로컬(미터) → 로터 로컬(트럭 단위) → 로터 회전 → 핸들 기울기 → 트럭 로컬 */
+    _hv1.copy(h.userData.wrist).multiplyScalar(k).applyAxisAngle(_hz, d.theta);
+    _hv1.x += sh.R * Math.cos(d.theta); _hv1.y += sh.R * Math.sin(d.theta);
+    _hv1.applyAxisAngle(_hz, rot);
+    _hv1.applyAxisAngle(_hx, tilt);
+    _hv1.add(v.steerPos);
+    _hv2.copy(_hv1).sub(d.shoulder);
+    const len = _hv2.length();
+    arm.position.copy(d.shoulder);
+    arm.quaternion.setFromUnitVectors(_armUp, _hv2.normalize());
+    arm.scale.set(k, len, k);
+  }
 }
 
 /* ---------- Tier 5: 픽업 트럭 (v12: 4.6m 대형 · 직접 운전! 문·좌석·핸들·대시보드가 있는 진짜 운전석) ---------- */
@@ -4592,18 +5381,26 @@ function buildPickup() {
   dbox(dark, 0.92, 0.12, 0.22, 0, 0.90, -0.80, 0.25);
   box(g, 0x1b1f24, 0.30, 0.10, 0.05, -0.26, 0.975, -0.688, 0, 0, 0, { emissive: 0x1a4a52, emissiveIntensity: 0.7, side: T.DoubleSide });
   box(g, 0x5fd3e0, 0.22, 0.045, 0.02, -0.26, 0.98, -0.662, 0, 0, 0, { emissive: 0x3aa8b8, emissiveIntensity: 0.9, toneMapped: false });
+  /* v13: 실사 스티어링 휠 — 가는 가죽 림 + 3-스포크 브러시드 메탈 + 허브 엠블럼 */
   const steerG = new T.Group();
   steerG.position.set(-0.26, 1.00, -0.665);
   steerG.rotation.x = -0.42;
   g.add(steerG);
   const steerRotor = new T.Group();
   steerG.add(steerRotor);
-  const swRim = new T.Mesh(new T.TorusGeometry(0.105, 0.020, 6, 14), M(0x35363c, { roughness: 0.55, flatShading: true, emissive: 0x16171a, emissiveIntensity: 0.5 }));
+  const SW_R = 0.100, SW_TUBE = 0.0165;
+  const swRimMat = new T.MeshStandardMaterial({ color: new T.Color(0x24252a).convertSRGBToLinear(), roughness: 0.78, metalness: 0.04, emissive: new T.Color(0x141518).convertSRGBToLinear(), emissiveIntensity: 0.30 });
+  const swRim = new T.Mesh(new T.TorusGeometry(SW_R, SW_TUBE, 10, 30), swRimMat);
   steerRotor.add(swRim);
-  box(steerRotor, 0x42434a, 0.18, 0.028, 0.030, 0, 0, 0, 0, 0, 0, { emissive: 0x1a1b1e, emissiveIntensity: 0.5 });
-  box(steerRotor, 0x42434a, 0.028, 0.10, 0.030, 0, -0.05, 0, 0, 0, 0, { emissive: 0x1a1b1e, emissiveIntensity: 0.5 });
-  addMesh(steerRotor, G.cyl8, 0xd9a23c, 0.055, 0.035, 0.055, 0, 0, 0, Math.PI / 2, 0, 0, { emissive: 0x5a3c08, emissiveIntensity: 0.4 });
-  cyl(steerG, 0x2b2b30, 0.022, 0.20, 0, 0, -0.10, 0, Math.PI / 2);
+  const spokeMat = new T.MeshStandardMaterial({ color: new T.Color(0x3a3c43).convertSRGBToLinear(), roughness: 0.42, metalness: 0.38, map: TEX.metal().alb, bumpMap: TEX.metal().bmp, bumpScale: 0.004, emissive: new T.Color(0x14151a).convertSRGBToLinear(), emissiveIntensity: 0.30 });
+  for (const sx of [-1, 1]) { const sp = new T.Mesh(new T.BoxGeometry(SW_R - 0.010, 0.030, 0.014), spokeMat); sp.position.set(sx * (SW_R + 0.008) * 0.5, 0, 0); steerRotor.add(sp); }
+  const spD = new T.Mesh(new T.BoxGeometry(0.030, SW_R - 0.008, 0.014), spokeMat); spD.position.set(0, -(SW_R + 0.010) * 0.5, 0); steerRotor.add(spD);
+  const hub = new T.Mesh(new T.CylinderGeometry(0.034, 0.040, 0.030, 16), spokeMat); hub.rotation.x = Math.PI / 2; steerRotor.add(hub);
+  const emb = new T.Mesh(new T.CylinderGeometry(0.019, 0.019, 0.008, 16), new T.MeshStandardMaterial({ color: new T.Color(0xd9a23c).convertSRGBToLinear(), roughness: 0.36, metalness: 0.62, emissive: new T.Color(0x5a3c08).convertSRGBToLinear(), emissiveIntensity: 0.28 }));
+  emb.rotation.x = Math.PI / 2; emb.position.z = 0.017; steerRotor.add(emb);
+  cyl(steerG, 0x23242a, 0.022, 0.18, 0, 0, -0.095, 0, Math.PI / 2);
+  /* v13: 양손 핸들 파지 — 10시·2시 림에 붙어 조향 시 림과 함께 돌아간다 + 어깨→손목 팔 */
+  const steerHands = buildSteerGripHands(g, steerG, steerRotor, SW_R, SW_TUBE);
   /* 좌석 2개 + 기어레버 — 등받이는 운전석 뒤(캡 뒤쪽)에! */
   for (const s of [-1, 1]) {
     dbox(seat, 0.40, 0.12, 0.44, s * 0.26, 0.60, -0.40, 0.30);
@@ -4634,6 +5431,7 @@ function buildPickup() {
   const bedRing = vRing(g, 0, 0.55, 0.86, 0x9fe8ff);
   /* v12: 4.6m 대형 픽업 (scale 1.75) — 운전석(왼쪽) 좌표 · 문 손잡이 · 짐칸 · 화물 30개 보이기 */
   const v = { group: g, wheels: wheels, steerWheels: steerWheels, steerRotor: steerRotor, wheelR: 0.30,
+    steerHands: steerHands, steerTilt: -0.42, steerPos: steerG.position.clone(), steerR: SW_R, steerTube: SW_TUBE,
     dist: 3.6, offX: 0, scale: 1.75, tuck: 2.4, spawnDist: 4.15, isTruck: true,
     handleRing: handleRing, bedRing: bedRing, gripMats: grips,
     driver: { seat: { x: -0.26, y: 1.13, z: -0.335 } },
@@ -4768,7 +5566,8 @@ function updateCarrier(dt, t) {
     v.group.visible = true;
     for (let i = 0; i < v.wheels.length; i++) v.wheels[i].rotation.x = -vehicleWheelSpin;
     if (v.steerWheels) for (let i = 0; i < v.steerWheels.length; i++) v.steerWheels[i].rotation.y = -(state.driveSteer || 0) * 0.55;
-    if (v.steerRotor) v.steerRotor.rotation.z = -(state.driveSteer || 0) * 2.4;
+    if (v.steerRotor) v.steerRotor.rotation.z = -(state.driveSteer || 0) * 0.72;
+    updateSteerHands(v, true);
     const cd = state.cartLogs || 0;
     vSetCargo(v, cd <= 0 ? 0 : Math.min(v.cargo.cap, Math.max(1, Math.ceil(cd * v.cargo.cap / Math.max(1, cartCap())))));
     if (v.handleRing) v.handleRing.visible = false;
@@ -4778,6 +5577,7 @@ function updateCarrier(dt, t) {
   }
   if (v.steerWheels) for (let i = 0; i < v.steerWheels.length; i++) v.steerWheels[i].rotation.y = 0;
   if (v.steerRotor) v.steerRotor.rotation.z = 0;
+  updateSteerHands(v, false);
   const busy = axeInUse();
   /* v11: 상점 모달이 열려 있어도 차는 그대로 보인다 (구매 직후 닫으면 바로 앞에 세워져 있음) */
   const want = state.mode === 'play' && !busy && !state.vmHidden;
@@ -4787,6 +5587,7 @@ function updateCarrier(dt, t) {
   vehiclePop = Math.max(0, vehiclePop - dt * 3.2);
   if (vehicleVis <= 0.02) {
     v.group.visible = false; vehiclePrevX = p.x; vehiclePrevZ = p.z;
+    setPullHands(v, false);
     if (state.cartPulling) vehicleSnap = true;   /* 스윙·숨김 중 끌고 있었다면 복귀 때 앞으로 스냅 */
     return;
   }
@@ -4851,6 +5652,11 @@ function updateCarrier(dt, t) {
   const cout = state.cartLogs || 0;
   const shown = cout <= 0 ? 0 : Math.min(v.cargo.cap, Math.max(1, Math.ceil(cout * v.cargo.cap / Math.max(1, cartCap()))));
   vSetCargo(v, shown);
+  /* v13: 수레 끌 때 양손이 손잡이를 단단히 쥔다 (걸음에 맞춰 미세하게 조여짐) */
+  if (v.pullHands) {
+    const showPull = !!(state.mode === 'play' && state.cartPulling && !state.driving && !state.shopOpen && vehicleVis > 0.35 && tier === state.carry);
+    setPullHands(v, showPull, p.walkPhase, p.moveLen);
+  }
   /* 상호작용 표시 링 + 손잡이 그립 발광 펄스 */
   const pr = computePrompt();
   const ppull = cartPullPrompt();
@@ -4984,7 +5790,7 @@ function updateViewmodel(dt, t) {
     const vmk = clamp((asp - 0.45) / 1.05, 0, 1);
     const fs = lerp(0.415, 0.86, vmk);
     const fx = lerp(0.86, 0.80, vmk);
-    const fy = lerp(-0.500, -0.525, vmk);
+    const fy = lerp(-0.452, -0.472, vmk);
     const fz = -0.95;
     const th = Math.tan(vmCam.fov * Math.PI / 360);
     const cz = -(fz + fs * SAW_GRIP_CAM.z);
@@ -7126,8 +7932,8 @@ function apiTotals() {
 }
 
 window.ISLAND_LUMBER = {
-  version: '12.1.0',
-  build: 'v12',
+  version: '13.1.0',
+  build: 'v13',
   data: {
     ISLANDS: ISLANDS.map((i) => ({ key: i.key, name: i.name, cx: i.cx, cz: i.cz, R: i.R })),
     TREE_TYPES: TREE_TYPES.map((t) => ({ key: t.key, name: t.name, logs: t.logs, hp: t.hp, island: t.island, count: t.count })),
@@ -7151,7 +7957,7 @@ window.ISLAND_LUMBER = {
       shopOpen: state.shopOpen, rotated: state.rotated, touch: state.touch, muted: state.muted,
       finished: state.finished, pickups: pickups.length, swingActive: swing.active, swingT: swing.t, swingSide: swing.side, swingSeq: swing.seq, hitStop: hitStop, targetTree: targetTree ? targetTree.id : null,
       pendingCarry: pendingCarry(), pendingPlace: pendingPlace(),
-      carryShown: carryShown, carryVis: +carryVis.toFixed(3), axeVisible: vmRoot.visible, carryVisible: vmCarryGroup.visible,
+      carryShown: carryShown, carryVis: +carryVis.toFixed(3), axeVisible: vmRoot.visible, carryVisible: vmCarryGroup.visible, pulling: !!state.cartPulling,
       viewport: { vw, vh },
     };
   },
@@ -7377,6 +8183,36 @@ window.ISLAND_LUMBER = {
     }));
   },
   haloInfo() { return { meshes: treeHaloMeshes.length }; },
+  handsInfo() {
+    const v5 = VEHICLES[5];
+    let steer = null;
+    if (v5 && v5.steerHands) {
+      const sh = v5.steerHands;
+      v5.group.updateMatrixWorld(true);
+      const hw = sh.hands.map((h) => { const p = new T.Vector3(); h.getWorldPosition(p); return { x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3) }; });
+      steer = {
+        exists: true, visible: !!sh.visible, driving: !!state.driving, rotorZ: v5.steerRotor ? +v5.steerRotor.rotation.z.toFixed(4) : 0,
+        rimR: sh.R, tubeR: sh.tubeR, defs: sh.defs.map((d) => ({ theta: d.theta, side: d.side })),
+        hands: sh.hands.map((h, i) => ({ visible: h.visible, lx: +h.position.x.toFixed(4), ly: +h.position.y.toFixed(4), rotZ: +h.rotation.z.toFixed(4), world: hw[i] })),
+        arms: sh.arms.map((a) => ({ visible: a.visible, len: +a.scale.y.toFixed(3) })),
+      };
+    }
+    const vc = VEHICLES[state.carry];
+    let cart = null;
+    if (vc && vc.pullHands) {
+      const ph = vc.pullHands;
+      vc.group.updateMatrixWorld(true);
+      const hw = ph.hands.map((h) => { const p = new T.Vector3(); h.getWorldPosition(p); return { x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3) }; });
+      cart = {
+        tier: state.carry, visible: !!ph.visible, pulling: !!state.cartPulling,
+        hands: ph.hands.map((h, i) => ({ visible: h.visible, world: hw[i], lx: +h.position.x.toFixed(3), ly: +h.position.y.toFixed(3), lz: +h.position.z.toFixed(3) })),
+        arms: ph.arms.map((a) => ({ visible: a.visible, len: +a.scale.y.toFixed(3) })),
+      };
+    }
+    return { steer: steer, cart: cart, axeVisible: vmRoot.visible, vmHandVisible: vmHand.visible };
+  },
+  leafCardsInfo() { return { types: TREE_TYPES.map((tt, i) => ({ key: tt.key, cards: leafCardGeos[i].attributes.position.count / 4, verts: leafCardGeos[i].attributes.position.count, kind: LEAF_CARD_CFG[i].kind, atlas: !!leafCardMats[i].map, alphaTest: leafCardMats[i].alphaTest })), totalCards: leafCardGeos.reduce((a, g) => a + g.attributes.position.count / 4, 0) }; },
+  variationInfo() { return { trees: allTrees.length, tintMin: Math.min.apply(null, allTrees.map(t => t.tint)), tintMax: Math.max.apply(null, allTrees.map(t => t.tint)), leanMax: Math.max.apply(null, allTrees.map(t => Math.abs(t.leanX || 0))) }; },
   speckInfo() { return goldenSpecks ? { count: goldenSpecks.data.length } : { count: 0 }; },
   /* v8: 마우스 포인터/엣지 회전 상태 */
   mouseDebug() {
@@ -7402,7 +8238,7 @@ window.ISLAND_LUMBER = {
     return { chipsActive, fwActive, splashActive, restPickups, flyingPickups };
   },
   localStorageRaw() { try { return localStorage.getItem(SAVE_KEY); } catch (e) { return null; } },
-  _internals: { scene, camera, renderer, Sfx, swing, vmScene, vmCam, vmRoot, vmPivot, toolHolder, carryStack, vmCarryGroup, carryLogObjs, armGroup, jigeGroup, jigeLogObjs, vehicleRoot, VEHICLES, treeGeos, treeFoliageGeos, treeTrunkMats, treeFoliageMats, terrainMat, terrainUniforms, waterUniforms, grassUniforms, grassZones, grassMeshes, mouseEdge, updateViewmodel, updateGhost, ghosts, landmarks },
+  _internals: { scene, camera, renderer, Sfx, swing, vmScene, vmCam, vmRoot, vmPivot, toolHolder, vmHand, carryStack, vmCarryGroup, carryLogObjs, armGroup, jigeGroup, jigeLogObjs, vehicleRoot, VEHICLES, treeGeos, treeFoliageGeos, treeTrunkMats, treeFoliageMats, typeLeafMeshes, leafCardGeos, leafCardMats, allTrees, terrainMat, terrainUniforms, waterUniforms, grassUniforms, grassZones, grassMeshes, mouseEdge, updateViewmodel, updateGhost, ghosts, landmarks },
 };
 
 /* ---------- 부트 ---------- */
