@@ -4782,10 +4782,25 @@ ui.btnSound.addEventListener('click', () => { Sfx.ensure(); toggleSound(); });
 ui.btnRot.addEventListener('click', () => toggleRotate());
 ui.btnRotTitle.addEventListener('click', () => toggleRotate());
 
+const bgmAudio = new Audio('bgm.mp3');
+bgmAudio.loop = true;
+bgmAudio.volume = 0.28;
+bgmAudio.preload = 'auto';
+function syncBgm() {
+  try {
+    if (!state.muted && state.mode === 'play') {
+      const p = bgmAudio.play();
+      if (p && p.catch) p.catch(() => {});
+    } else {
+      bgmAudio.pause();
+    }
+  } catch (e) {}
+}
 function toggleSound() {
   state.muted = !state.muted;
   Sfx.muted = state.muted;
   if (state.muted) Sfx.stopSaw();
+  syncBgm();
   updateSoundBtn(); saveDirty = true;
   if (!state.muted) Sfx.click();
 }
@@ -5080,6 +5095,7 @@ function startGame(fromSave) {
   }
   state.mode = 'play';
   state.shopOpen = false;
+  syncBgm();
   state.finished = state.stage >= STAGES.length;
   ui.shop.classList.add('hidden');
   ui.ending.classList.add('hidden');
