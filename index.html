@@ -519,10 +519,10 @@ const SHOP = {
   carry: { title: '운반', sub: '수레·트럭 적재함 용량 — 손 개수는 [힘]으로! 손에 든 건 E로 1개씩 넣고, 빈손이면 가득 꺼내기', total: 15000, items: [
     { name: '맨손',        cost: 0,    desc: '두 손에 들고 다님 · 손 개수는 [힘] (기본 3개)' },
     { name: '나무 지게',   cost: 120,  desc: '등에 3개 추가 적재 · 기본 손 3개와 합쳐 총 6개' },
-    { name: '나무 손수레', cost: 520,  desc: '적재함 12개 · F 끌기/놓기 · E 넣기(1개)/꺼내기(가득)' },
+    { name: '나무 손수레', cost: 500,  desc: '적재함 12개 · F 끌기/놓기 · E 넣기(1개)/꺼내기(가득)' },
     { name: '철제 카트',   cost: 1600, desc: '적재함 20개 · F 끌기/놓기 · E 넣기(1개)/꺼내기(가득)' },
     { name: '대형 수레',   cost: 3800, desc: '적재함 32개 · 커다란 4바퀴 마차 · F 끌기/놓기 · E 넣기/꺼내기' },
-    { name: '픽업 트럭',   cost: 8960, desc: '짐칸 50개 · 운전석 E 탑승해 직접 운전! · 짐칸 E 넣기/꺼내기' },
+    { name: '픽업 트럭',   cost: 8980, desc: '짐칸 50개 · 운전석 E 탑승해 직접 운전! · 짐칸 E 넣기/꺼내기' },
   ] },
   str: { title: '힘', sub: '손으로 한 번에 드는 통나무 개수 증가 (공격력과는 무관)', total: 12500, costs: [100, 400, 1500, 4000, 6500] },
   spd: { title: '속도', sub: '스윙 +9% · 이동 +6.5% / Lv', total: 12500, costs: [100, 400, 1500, 4000, 6500] },
@@ -4143,7 +4143,7 @@ function updateCarryStack(dt, t) {
     vmCarryGroup.scale.setScalar(sc * (1 + 0.07 * carryStackPulse));
   }
   if (armGroup.visible !== (n > 0)) armGroup.visible = n > 0;
-  jigeGroup.visible = false;   /* 등에 멘 지게는 1인칭 시야에서 가리지 않게 숨김 */
+  if (jigeGroup.visible !== isJige) jigeGroup.visible = isJige;
   if (isJige) {
     const jn = Math.min(state.jigeLogs || 0, JIGE_CAP);
     for (let i = 0; i < jigeLogObjs.length; i++) {
