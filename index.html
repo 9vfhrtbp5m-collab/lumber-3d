@@ -152,7 +152,10 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 .tbtn.soft.ready{ box-shadow:0 0 0 3px rgba(255,220,120,.6), 0 6px 16px rgba(30,20,5,.35); }
 /* v10: 오른쪽 버튼 두 칸(줍기·놓기 / 내려놓기) + 베기 — v12: 전체 버튼 확대 + 수레 끌기/놓기 전용 버튼 */
 #tStack{ display:flex; flex-direction:column; gap:12px; align-items:center; pointer-events:none; }
-.tbtn.soft.small{ font-size:14px; letter-spacing:-0.05em; }
+.tbtn.soft.small{ width:72px; height:72px; font-size:13.5px; letter-spacing:-0.05em; }
+/* v12.1: 스마트 메인 버튼 — 상황 동작(넣기·꺼내기·놓기·줍기·탑승·내리기)일 땐 하늘색, 끌기 중 베기 막힘은 흐리게 */
+.tbtn.main.act{ background:linear-gradient(180deg,#c9f3ff,#58c4ee); border-color:#e6faff; color:#0d2a3a; }
+.tbtn.main.blocked{ opacity:.45; filter:grayscale(.5); }
 .tbtn.soft.off{ opacity:.4; filter:grayscale(.55); }
 .tbtn.soft.hot{ box-shadow:0 0 0 3px rgba(150,224,255,.62), 0 6px 16px rgba(30,20,5,.35); }
 /* v12: 수레 끌기/놓기 전용 버튼 (수레 Tier 2~4 보유 · 운전 중 아닐 때만 표시) */
@@ -164,7 +167,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 #stage.narrow .tbtn.main{ width:104px; height:104px; font-size:21px; }
 #stage.narrow .tbtn.soft{ width:80px; height:80px; font-size:16px; }
 #stage.narrow .tbtn.soft.cart{ width:80px; height:80px; font-size:13.5px; }
-#stage.narrow .tbtn.soft.small{ font-size:13.5px; }
+#stage.narrow .tbtn.soft.small{ width:68px; height:68px; font-size:13px; }
 #stage.short #joy{ width:104px; height:104px; bottom:max(14px, env(safe-area-inset-bottom)); }
 #stage.short #joyKnob{ width:46px; height:46px; }
 #stage.short #tRight{ bottom:max(14px, env(safe-area-inset-bottom)); gap:10px; }
@@ -172,7 +175,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 #stage.short .tbtn.main{ width:98px; height:98px; font-size:20px; }
 #stage.short .tbtn.soft{ width:76px; height:76px; font-size:15.5px; }
 #stage.short .tbtn.soft.cart{ width:76px; height:76px; font-size:13px; }
-#stage.short .tbtn.soft.small{ font-size:13px; }
+#stage.short .tbtn.soft.small{ width:66px; height:66px; font-size:12.5px; }
 
 /* ---------- Title ---------- */
 #title{ position:absolute; inset:0; z-index:40; display:flex; align-items:flex-start; justify-content:flex-start; pointer-events:auto; touch-action:manipulation;
@@ -305,9 +308,8 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
     <div id="joy"><div id="joyKnob"></div></div>
     <div id="tRight">
       <div id="tStack">
-        <button id="btnCartPull" class="tbtn soft cart hidden" type="button">수레 끌기</button>
-        <button id="btnPut" class="tbtn soft" type="button">줍기</button>
-        <button id="btnDrop" class="tbtn soft small off" type="button">내려놓기</button>
+        <button id="btnCartPull" class="tbtn soft cart hidden" type="button">끌기</button>
+        <button id="btnDrop" class="tbtn soft small hidden" type="button">내려놓기</button>
       </div>
       <button id="btnChop" class="tbtn main" type="button">베기</button>
     </div>
@@ -326,7 +328,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
       <div id="saveSummary"></div>
       <div id="titleTips">
         <div class="tip-desk">WASD 이동 · 마우스로 둘러보기 · 클릭/Space 베기 · E 줍기·놓기·수레 넣기/꺼내기·트럭 탑승/하차 · F 수레 끌기/놓기(빈손) · Q 한 개 내려놓기 · B 상점 · M 소리 · V 전체화면</div>
-        <div class="tip-touch">왼쪽 스틱 이동 · 화면 드래그로 둘러보기 · 베기 / 줍기·넣기·탑승 버튼 / 수레 끌기·놓기·내려놓기 버튼</div>
+        <div class="tip-touch">왼쪽 스틱 이동 · 화면 드래그로 둘러보기 · 큰 버튼 하나가 상황에 맞게 베기·줍기·넣기·꺼내기·놓기·탑승·내리기 · 옆의 끌기/수레 놓기·내려놓기 버튼</div>
         <div>숲길 이정표 &amp; 쉼터 → 통나무 징검다리 → … → 천공의 누각, 10단계 대건설! 손에 드는 개수는 [힘] 업그레이드(기본 3 → 최대 10), 수레·트럭은 적재함 용량(지게 +3 → 12 → 20 → 32 → 50). 손에 든 건 적재함 E로 1개씩 넣고, 빈손이면 들 수 있는 만큼 한 번에 꺼내기 · 픽업 트럭은 운전석 E로 올라타 직접 운전!</div>
       </div>
     </div>
@@ -3812,38 +3814,113 @@ function shapeStoneEdge() {
   ]);
 }
 
+/* ---------- v12.1: 전기톱 3D 뷰모델 ----------
+   로컬 좌표: 원점 = 오른손이 잡는 리어핸들 그립, -Z = 톱날이 뻗는 앞쪽, +Y = 위, +X = 오른쪽.
+   밝은 오렌지 엔진 하우징 + 검정 클러치 커버/머플러 + 위로 솟은 아치형 탑핸들 + 뒤쪽 리어핸들/방아쇠
+   + 앞으로 길게 뻗은 은색 가이드바 + 어두운 체인 테두리와 흐르는 톱니. */
+function sawBarShape(len, halfW) {
+  const sh = new T.Shape();
+  sh.moveTo(0, -halfW);
+  sh.lineTo(len, -halfW);
+  sh.absarc(len, 0, halfW, -Math.PI / 2, Math.PI / 2, false);
+  sh.lineTo(0, halfW);
+  sh.closePath();
+  return sh;
+}
+function sawBarRingShape(len, outerW, innerW) {
+  const sh = sawBarShape(len, outerW);
+  const hole = new T.Path();
+  hole.moveTo(0, -innerW);
+  hole.lineTo(len, -innerW);
+  hole.absarc(len, 0, innerW, -Math.PI / 2, Math.PI / 2, false);
+  hole.lineTo(0, innerW);
+  hole.closePath();
+  sh.holes.push(hole);
+  return sh;
+}
+function buildChainsawMesh(g, tip) {
+  const ORANGE = 0xf47a1c, ORANGE_L = 0xff9c40, ORANGE_D = 0xc8521a, RED = 0xde431c;
+  const BLACK = 0x1c1e22, GUN = 0x33373d, GUN_L = 0x4d535b, STEEL = 0x6f7880;
+  const SILVER = 0xccd5dc, SILVER_D = 0x98a2aa, TEETH = 0x15171a, YELLOW = 0xffc93a;
+  const oFlat = { roughness: 0.62, metalness: 0.18 };
+  const oMetal = { roughness: 0.5, metalness: 0.32 };
+
+  /* 1) 엔진 하우징 (밝은 오렌지) */
+  box(g, ORANGE, 0.27, 0.28, 0.44, 0, 0.105, -0.38);
+  box(g, ORANGE_D, 0.25, 0.085, 0.38, 0, -0.045, -0.37);
+  box(g, ORANGE_L, 0.225, 0.07, 0.36, 0, 0.272, -0.375);
+  box(g, RED, 0.016, 0.06, 0.30, 0.137, 0.165, -0.40);
+  box(g, RED, 0.016, 0.06, 0.30, -0.137, 0.165, -0.40);
+  box(g, GUN, 0.215, 0.215, 0.11, 0, 0.10, -0.628);              /* 앞쪽 바 클램프 */
+  box(g, GUN, 0.21, 0.12, 0.11, 0, 0.222, -0.155);               /* 뒤쪽 공기필터 박스 */
+
+  /* 2) 옆면 원형 커버 (시동/클러치 커버 — 1인칭에서는 왼쪽(-X) 면이 카메라를 향한다): 검정 원판 + 방열 핀 + 중앙 보스 */
+  for (const sx of [-0.148, 0.148]) {
+    const sd = sx < 0 ? -1 : 1, cvz = -0.385;
+    addMesh(g, G.cyl8, GUN, 0.225, 0.05, 0.225, sx, 0.115, cvz, 0, 0, Math.PI / 2, oMetal);
+    addMesh(g, G.cyl8, GUN_L, 0.135, 0.026, 0.135, sx + sd * 0.028, 0.115, cvz, 0, 0, Math.PI / 2, oMetal);
+    addMesh(g, G.cyl8, BLACK, 0.064, 0.02, 0.064, sx + sd * 0.038, 0.115, cvz, 0, 0, Math.PI / 2, oMetal);
+    for (let k = 0; k < 6; k++) {
+      const a = k * Math.PI / 3 + 0.26;
+      addMesh(g, G.box, GUN_L, 0.016, 0.028, 0.078, sx + sd * 0.031, 0.115 + Math.sin(a) * 0.063, cvz + Math.cos(a) * 0.063, a, 0, 0, oMetal);
+    }
+  }
+
+  /* 3) 머플러(배기구) — 앞 오른쪽 */
+  box(g, GUN, 0.075, 0.10, 0.12, 0.155, 0.035, -0.565);
+  box(g, GUN_L, 0.02, 0.06, 0.09, 0.196, 0.035, -0.565);
+  box(g, BLACK, 0.03, 0.035, 0.05, 0.212, 0.035, -0.55);
+
+  /* 4) 리어핸들 루프 (검정) — 오른손이 뒤쪽 그립(로컬 원점)을 잡는다 */
+  vBeam(g, BLACK, [0.0, 0.228, -0.115], [0.04, 0.205, 0.045], 0.060, 0.078, oFlat);
+  vBeam(g, 0x17181b, [0.04, 0.205, 0.045], [0.046, -0.098, 0.012], 0.080, 0.084, { roughness: 0.86, metalness: 0.05 });
+  vBeam(g, BLACK, [0.046, -0.098, 0.012], [0.0, -0.078, -0.185], 0.058, 0.072, oFlat);
+  box(g, YELLOW, 0.028, 0.075, 0.024, 0.004, 0.128, -0.005, 0, 0.28, 0, { roughness: 0.5, metalness: 0.1 });   /* 방아쇠 */
+  box(g, GUN_L, 0.05, 0.02, 0.05, 0.012, 0.165, -0.005);
+
+  /* 5) 아치형 탑핸들 (검정) — 엔진 위로 솟는 상징적인 고리 */
+  vBeam(g, BLACK, [0.0, 0.275, -0.495], [0.0, 0.452, -0.395], 0.052, 0.070, oFlat);
+  vBeam(g, BLACK, [0.0, 0.452, -0.395], [0.0, 0.470, -0.105], 0.054, 0.074, oFlat);
+  vBeam(g, BLACK, [0.0, 0.470, -0.105], [0.028, 0.212, 0.012], 0.052, 0.070, oFlat);
+  vBeam(g, 0x2c2f34, [0.0, 0.459, -0.34], [0.0, 0.467, -0.16], 0.072, 0.090, { roughness: 0.9, metalness: 0.02 });
+
+  /* 6) 체인 브레이크 가드 (오렌지-레드 판) — 바 뿌리 위를 막아 준다 */
+  box(g, RED, 0.19, 0.15, 0.04, 0, 0.355, -0.535, 0, -0.30, 0, { roughness: 0.55, metalness: 0.12 });
+  box(g, BLACK, 0.196, 0.032, 0.046, 0, 0.425, -0.558, 0, -0.30, 0, { roughness: 0.6 });
+
+  /* 7) 가이드 바 (은색) + 체인 외곽(어두운 톱니 테두리) */
+  const BAR_Z0 = -0.60, BAR_Y = 0.10;
+  const chainMesh = new T.Mesh(extrudeShape(sawBarRingShape(0.80, 0.090, 0.060), 0.050, 0.004, 22), M(TEETH, { roughness: 0.5, metalness: 0.3 }));
+  chainMesh.rotation.y = Math.PI / 2; chainMesh.position.set(0, BAR_Y, BAR_Z0); g.add(chainMesh);
+  const barMesh = new T.Mesh(extrudeShape(sawBarShape(0.80, 0.062), 0.034, 0.008, 22), M(SILVER, { roughness: 0.28, metalness: 0.55 }));
+  barMesh.rotation.y = Math.PI / 2; barMesh.position.set(0, BAR_Y, BAR_Z0); g.add(barMesh);
+  box(g, SILVER_D, 0.052, 0.016, 0.660, 0, BAR_Y, -0.995, 0, 0, 0, { roughness: 0.45, metalness: 0.45 });   /* 체인 홈 */
+  for (const rz of [-0.79, -0.92, -1.05, -1.19, -1.31]) box(g, STEEL, 0.054, 0.03, 0.028, 0, BAR_Y, rz, 0, 0, 0, { roughness: 0.4, metalness: 0.5 });   /* 리벳 */
+  addMesh(g, G.cyl8, SILVER_D, 0.088, 0.054, 0.088, 0, BAR_Y, -1.40, 0, 0, Math.PI / 2, { roughness: 0.35, metalness: 0.5 });
+  addMesh(g, G.cyl8, BLACK, 0.03, 0.06, 0.03, 0, BAR_Y, -1.40, 0, 0, Math.PI / 2, oMetal);
+
+  /* 8) 흐르는 체인 톱니 (위쪽은 앞으로, 아래쪽은 뒤로) */
+  const teethG = new T.Group(); g.add(teethG);
+  const toothGeo = new T.BoxGeometry(0.062, 0.034, 0.040);
+  const toothMat = M(TEETH, { roughness: 0.45, metalness: 0.35 });
+  const meshes = [];
+  const SPAN = 0.70, Z0 = -0.695, STEP = SPAN / 9;
+  for (let i = 0; i < 9; i++) for (const dir of [1, -1]) {
+    const m = new T.Mesh(toothGeo, toothMat);
+    m.position.set(0, BAR_Y + dir * 0.098, Z0 - i * STEP);
+    m.rotation.x = dir * 0.38;
+    m.userData.base = i * STEP;
+    m.userData.dir = dir;
+    teethG.add(m); meshes.push(m);
+  }
+  tip.position.set(0, BAR_Y, -1.46);
+  g.add(tip);
+  return { group: g, teeth: { group: teethG, meshes: meshes, span: SPAN, z0: Z0 }, tip };
+}
 function buildToolMesh(tier) {
   const g = new T.Group();
   let tip = new T.Object3D();
-  if (tier === 4) {
-    /* 전기톱 */
-    const orange = 0xf07a1e, dark = 0x2f3033, silver = 0xb9c2c9;
-    box(g, orange, 0.23, 0.25, 0.42, 0, 0.42, -0.1);
-    box(g, dark, 0.19, 0.17, 0.15, 0, 0.36, 0.14);
-    box(g, dark, 0.2, 0.05, 0.06, 0, 0.57, -0.04);
-    box(g, dark, 0.05, 0.22, 0.06, 0.12, 0.6, -0.04);
-    box(g, dark, 0.05, 0.22, 0.06, -0.12, 0.6, -0.04);
-    box(g, 0x3c3d41, 0.07, 0.05, 0.3, 0, 0.42, 0.24);
-    box(g, silver, 0.075, 0.15, 0.98, 0, 0.42, -0.8);
-    box(g, 0x8f989f, 0.09, 0.085, 0.99, 0, 0.42, -0.8);
-    box(g, dark, 0.1, 0.2, 0.24, 0, 0.42, -0.32);
-    box(g, 0xffd257, 0.24, 0.05, 0.14, 0, 0.56, -0.12);
-    /* 회전 톱니 */
-    const teethG = new T.Group();
-    g.add(teethG);
-    const meshes = [];
-    const toothGeo = new T.BoxGeometry(0.1, 0.055, 0.075);
-    const toothMat = M(0x2a2c2f, { roughness: 0.5, metalness: 0.4 });
-    for (let i = 0; i < 6; i++) for (const s of [1, -1]) {
-      const m = new T.Mesh(toothGeo, toothMat);
-      m.position.set(0, 0.42 + s * 0.095, -0.34);
-      m.userData.base = i * 0.14;
-      teethG.add(m); meshes.push(m);
-    }
-    tip.position.set(0, 0.42, -1.28);
-    g.add(tip);
-    return { group: g, teeth: { group: teethG, meshes }, tip };
-  }
+  if (tier === 4) return buildChainsawMesh(g, tip);
 
   if (tier === 0) {
     /* ---- 낡은 돌도끼: 굽은 나무 자루 + 칡줄 감기 + 쐐기형 떼기 돌날 ---- */
@@ -4818,10 +4895,49 @@ function swingRollAmt() {
   return lerp(-0.048, 0, easeInOut((s - 0.60) / 0.40)) * sgn;
 }
 
+/* v12.1: 전기톱 1인칭 자세 — 그립(로컬 원점)을 축으로 기울여 바가 오른쪽 아래에서 앞-왼쪽으로 비스듬히 뻗는다 */
+const SAW_POSE = { rx: 0.06, ry: 0.78, rz: -0.26 };
+const SAW_GRIP_LOCAL = new T.Vector3(0.042, 0.05, 0.02);
+const SAW_GRIP_CAM = SAW_GRIP_LOCAL.clone().applyEuler(new T.Euler(SAW_POSE.rx, SAW_POSE.ry, SAW_POSE.rz, 'XYZ'));
+let sawChainPhase = 0;
+
 function updateViewmodel(dt, t) {
   /* 휴식 자세: 자루는 오른쪽 아래에, 날은 앞-왼쪽 크로스헤어를 향해 */
   let rx = -0.22, ry = -0.46, rz = -0.50, px = 0.0, py = -0.02, pz = 0.0;
   const walking = state.player.moveLen > 0.15 && state.mode === 'play';
+  const isSaw = state.tool === 4;
+  if (isSaw) {
+    /* ---- 전기톱: 리어핸들 그립을 오른손으로 쥐고, 은색 바가 앞-왼쪽 대각선으로 뻗는다 ---- */
+    rx = SAW_POSE.rx; ry = SAW_POSE.ry; rz = SAW_POSE.rz; px = 0; py = 0; pz = 0;
+    rx += Math.sin(t * 1.6) * 0.010;
+    py += Math.sin(t * 2.1) * 0.004;
+    if (walking) {
+      py += Math.sin(state.player.walkPhase * 2.0) * 0.016;
+      px += Math.cos(state.player.walkPhase) * 0.010;
+      rz += Math.sin(state.player.walkPhase) * 0.014;
+      rx += Math.cos(state.player.walkPhase * 2.0) * 0.010;
+    }
+    if (state.sawActive) {
+      /* 엔진 진동 + 톱날을 나무 쪽으로 살짝 밀어 넣는 느낌 */
+      px += Math.sin(t * 86) * 0.0042 - 0.012;
+      py += Math.cos(t * 103) * 0.0038 - 0.010;
+      pz -= 0.055 + Math.sin(t * 41) * 0.012;
+      rx += 0.050 + Math.sin(t * 71) * 0.010;
+      rz += Math.sin(t * 59) * 0.009;
+      ry += 0.030;
+    }
+    /* 체인 톱니 흐름 (위 = 앞으로, 아래 = 뒤로) */
+    const td = toolState.teeth;
+    if (td && td.meshes) {
+      if (state.sawActive) sawChainPhase = (sawChainPhase + dt * 1.5) % td.span;
+      for (let i = 0; i < td.meshes.length; i++) {
+        const m = td.meshes[i];
+        let u = (m.userData.base + m.userData.dir * sawChainPhase) % td.span;
+        if (u < 0) u += td.span;
+        m.position.z = td.z0 - u;
+      }
+    }
+  } else {
   if (walking) {
     py += Math.sin(state.player.walkPhase) * 0.013;
     px += Math.cos(state.player.walkPhase * 0.5) * 0.007;
@@ -4852,32 +4968,29 @@ function updateViewmodel(dt, t) {
       px += lerp(K.px, 0, k); py += lerp(K.py, 0, k); pz += lerp(K.pz, 0, k);
     }
   }
-  if (state.tool === 4) {
-    if (state.sawActive) {
-      px += Math.sin(t * 86) * 0.009; py += Math.cos(t * 103) * 0.007; rx += Math.sin(t * 71) * 0.02;
-      rx += 0.32; ry -= 0.16; py += 0.06; pz -= 0.1;
-      if (toolState.teeth) {
-        const meshes = toolState.teeth.meshes;
-        const loop = 0.84;
-        for (let i = 0; i < meshes.length; i++) {
-          const m = meshes[i];
-          const off = (m.userData.base + t * 1.6) % loop;
-          m.position.z = -0.33 - off;
-        }
-      }
-    } else {
-      rx += 0.22; ry -= 0.12; pz -= 0.06;
-    }
   }
   if (state.vmOverride) {
     const o = state.vmOverride;
     if (o.rx !== undefined) rx = o.rx; if (o.ry !== undefined) ry = o.ry; if (o.rz !== undefined) rz = o.rz;
     px = o.px || 0; py = o.py || 0; pz = o.pz || 0;
   }
-  /* 화면 비율에 따라 뷰모델 위치 보정: 세로 휴대폰에서도 도끼가 화면 안에 들어오게 */
+  /* 화면 비율에 따라 뷰모델 위치 보정: 세로 휴대폰에서도 도구가 화면 안에 들어오게 */
   if (state.vmFrame) {
     const f = state.vmFrame; const fs = f.s === undefined ? 1 : f.s;
     vmRoot.position.set(f.x, f.y, f.z); vmRoot.scale.set(fs, fs, fs);
+  } else if (isSaw) {
+    /* v12.1: 전기톱 전용 프레임 — 그립이 화면 오른쪽 아래(fx)에 오도록 x 를 역산, 비율이 좁을수록 살짝 작게 */
+    const asp = vmCam.aspect || 1.6;
+    const vmk = clamp((asp - 0.45) / 1.05, 0, 1);
+    const fs = lerp(0.415, 0.86, vmk);
+    const fx = lerp(0.86, 0.80, vmk);
+    const fy = lerp(-0.500, -0.525, vmk);
+    const fz = -0.95;
+    const th = Math.tan(vmCam.fov * Math.PI / 360);
+    const cz = -(fz + fs * SAW_GRIP_CAM.z);
+    const cx = (fx - 0.5) * 2 * cz * th * asp;
+    vmRoot.position.set(cx - fs * SAW_GRIP_CAM.x, fy, fz);
+    vmRoot.scale.set(fs, fs, fs);
   } else {
     const vmk = clamp(((vmCam.aspect || 1.6) - 0.45) / 1.05, 0, 1);
     vmRoot.position.set(lerp(-0.015, 0.26, vmk), lerp(-0.43, -0.46, vmk), lerp(-1.05, -1.02, vmk));
@@ -4906,7 +5019,7 @@ const ui = {
   title: $('title'), ending: $('ending'), endingStats: $('endingStats'), saveSummary: $('saveSummary'),
   btnContinue: $('btnContinue'), btnNew: $('btnNew'), btnRotTitle: $('btnRotTitle'), btnRot: $('btnRot'),
   btnShop: $('btnShop'), btnSound: $('btnSound'), btnShopClose: $('btnShopClose'), btnEndNew: $('btnEndNew'), btnEndStay: $('btnEndStay'),
-  btnChop: $('btnChop'), btnPut: $('btnPut'), btnDrop: $('btnDrop'), btnCartPull: $('btnCartPull'), joy: $('joy'), joyKnob: $('joyKnob'),
+  btnChop: $('btnChop'), btnDrop: $('btnDrop'), btnCartPull: $('btnCartPull'), joy: $('joy'), joyKnob: $('joyKnob'),
   actPill: $('actPill'), actKey: $('actKey'), actTxt: $('actTxt'),
   confirmNew: $('confirmNew'), btnConfirmCancel: $('btnConfirmCancel'), btnConfirmNew: $('btnConfirmNew'),
 };
@@ -4947,6 +5060,14 @@ function updateHud() {
     ui.objFill.style.width = '100%';
   }
 }
+/* v12.1: 스마트 메인 버튼이 지금 무엇을 하는지 — 'action'(상황 동작: 넣기·꺼내기·놓기·줍기·탑승·내리기) / 'chop'(베기) / 'blocked'(수레 끄는 중) / 'none' */
+function smartMainAction() {
+  if (state.mode !== 'play' || state.shopOpen) return 'none';
+  if (state.driving) return 'action';
+  if (computePrompt()) return 'action';
+  if (state.cartPulling) return 'blocked';
+  return 'chop';
+}
 function updateActionPrompt() {
   const pr = computePrompt();      /* E · 줍기/놓기/넣기/꺼내기/탑승/내리기 */
   const pp = cartPullPrompt();     /* F · 수레 끌기/놓기 (E와 완전 분리) */
@@ -4960,30 +5081,34 @@ function updateActionPrompt() {
   } else {
     ui.actPill.classList.remove('show', 'pick', 'place', 'cartPull', 'cartPark', 'cartPut', 'cartTake', 'truckDrive', 'truckExit');
   }
-  /* 터치 보조 버튼(E / 넣기·꺼내기·줍기·놓기·탑승·내리기) — 끌기/놓기는 별도 버튼 담당 */
-  if (ui.btnPut) {
-    const lbl = pr ? pr.btn : '줍기';
-    if (ui.btnPut.textContent !== lbl) ui.btnPut.textContent = lbl;
-    ui.btnPut.classList.toggle('ready', !!pr);
+  /* v12.1: 스마트 메인 버튼 — 한 버튼이 상황에 따라 베기 / 줍기 / 넣기 / 꺼내기 / 놓기 / 탑승 / 내리기 로 바뀐다 */
+  if (ui.btnChop) {
+    const ma = smartMainAction();
+    const lbl = ma === 'action' ? (pr ? pr.btn : '베기') : '베기';
+    if (ui.btnChop.textContent !== lbl) ui.btnChop.textContent = lbl;
+    ui.btnChop.dataset.action = ma;
+    ui.btnChop.classList.toggle('act', ma === 'action');
+    ui.btnChop.classList.toggle('blocked', ma === 'blocked');
   }
-  /* v12: 수레 끌기/놓기 전용 버튼 — 수레(Tier 2~4) 보유 · 운전 중 아닐 때만 표시, 근처거나 끌고 있을 때 활성화 */
+  /* v12.1: 수레 전용 버튼 — 수레(Tier 2~4) 보유 · 운전 중 아닐 때만 표시. 끌기 ↔ 수레 놓기 */
   if (ui.btnCartPull) {
-    const show = state.mode === 'play' && !state.shopOpen && !state.driving && state.carry >= 2 && state.carry < 5;
+    const show = state.carry >= 2 && state.carry < 5 && state.mode === 'play' && !state.shopOpen && !state.driving;
     ui.btnCartPull.classList.toggle('hidden', !show);
     if (show) {
-      const lbl2 = state.cartPulling ? '수레 놓기' : '수레 끌기';
+      const pulling = !!state.cartPulling;
+      const lbl2 = pulling ? '수레 놓기' : '끌기';
       if (ui.btnCartPull.textContent !== lbl2) ui.btnCartPull.textContent = lbl2;
-      ui.btnCartPull.classList.toggle('off', !pp);
-      ui.btnCartPull.classList.toggle('hot', !!pp);
-      ui.btnCartPull.classList.toggle('ready', !!pp);
+      const on = pulling || !!pp;
+      ui.btnCartPull.classList.toggle('off', !on);
+      ui.btnCartPull.classList.toggle('hot', on);
+      ui.btnCartPull.classList.toggle('ready', on);
     }
   }
   if (stageEl) stageEl.classList.toggle('cartui', !!(ui.btnCartPull && !ui.btnCartPull.classList.contains('hidden')));
-  /* v10: 내려놓기 버튼 — 손이나 지게에 통나무가 있을 때만 밝게 활성화 */
+  /* v12.1: 내려놓기 — 손에 통나무를 들고 있을 때만 작게 표시 (평소엔 숨김) */
   if (ui.btnDrop) {
-    const can = handTotal() > 0 && state.mode === 'play' && !state.shopOpen && !state.driving;
-    ui.btnDrop.classList.toggle('off', !can);
-    ui.btnDrop.classList.toggle('hot', can);
+    const showDrop = state.mode === 'play' && !state.shopOpen && handTotal() > 0 && !state.cartPulling && !state.driving;
+    ui.btnDrop.classList.toggle('hidden', !showDrop);
   }
   return pill;
 }
@@ -5837,8 +5962,12 @@ function bindHold(el, downFn, upFn) {
   el.addEventListener('pointercancel', up);
   el.addEventListener('lostpointercapture', up);
 }
-bindHold(ui.btnChop, () => { if (state.mode === 'play' && !state.shopOpen) { chopHeld = true; startChop(); } }, () => { chopHeld = false; });
-bindHold(ui.btnPut, () => { if (state.mode === 'play' && !state.shopOpen) doContextAction(); }, () => {});
+/* v12.1: 스마트 메인 버튼 — 상황 동작이면 한 번 실행, 베기/전기톱이면 꾹 누르기(자동 벌목·전기톱 가동) */
+bindHold(ui.btnChop, () => {
+  if (state.mode !== 'play' || state.shopOpen) return;
+  if (smartMainAction() === 'action') { chopHeld = false; doContextAction(); }
+  else { chopHeld = true; startChop(); }
+}, () => { chopHeld = false; });
 bindHold(ui.btnDrop, () => { if (state.mode === 'play' && !state.shopOpen) dropOneLog(); }, () => {});
 bindHold(ui.btnCartPull, () => { if (state.mode === 'play' && !state.shopOpen) doCartPullToggle(); }, () => {});
 
@@ -6347,7 +6476,7 @@ function doCartPullToggle() {
   if (state.cartPulling) return cartParkNow();
   const a = cartAim();
   if (a && (a.bed.hd < (a.v.ios.bed.r + 1.6) || a.handle.hd < 4.2)) return cartStartPull();
-  toast(state.touch ? '수레 근처에서 [수레 끌기] 버튼을 눌러요' : '수레 근처에서 F를 눌러 끌 수 있어요');
+  toast(state.touch ? '수레 근처에서 [끌기] 버튼을 눌러요' : '수레 근처에서 F를 눌러 끌 수 있어요');
   return false;
 }
 function doContextAction() {
@@ -6997,7 +7126,7 @@ function apiTotals() {
 }
 
 window.ISLAND_LUMBER = {
-  version: '12.0.0',
+  version: '12.1.0',
   build: 'v12',
   data: {
     ISLANDS: ISLANDS.map((i) => ({ key: i.key, name: i.name, cx: i.cx, cz: i.cz, R: i.R })),
@@ -7066,6 +7195,14 @@ window.ISLAND_LUMBER = {
   placeLogs: placeCarried,
   dropLog() { return dropOneLog(); },
   actionPrompt() { return computePrompt(); },   /* v10: 이름 변경(정적 스캐너가 window.prompt 호출로 오인하지 않게) */
+  /* v12.1: 터치 버튼 상태(라벨·표시 여부) — 검증용 */
+  touchButtons() {
+    const info = (el) => el ? { id: el.id, label: el.textContent, hidden: el.classList.contains('hidden'), act: el.classList.contains('act'), blocked: el.classList.contains('blocked'), off: el.classList.contains('off'), hot: el.classList.contains('hot') } : null;
+    return { main: info(ui.btnChop), cart: info(ui.btnCartPull), drop: info(ui.btnDrop), hasPut: !!document.getElementById('btnPut'), mainAction: smartMainAction() };
+  },
+  refreshTouchButtons() { updateActionPrompt(); return this.touchButtons(); },
+  /* v12.1: 전기톱 가동 상태(검증용) */
+  sawState() { return { chopHeld: !!chopHeld, sawActive: !!state.sawActive, chainPhase: +(sawChainPhase || 0).toFixed(3), tool: state.tool }; },
   pullPrompt() { return cartPullPrompt(); },   /* v12: 수레 끌기/놓기(F·전용 버튼) 프롬프트 */
   logsNear() {
     const p = state.player;
