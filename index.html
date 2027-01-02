@@ -1090,7 +1090,8 @@ function mergeParts(parts, opts) {
 const Sfx = {
   ctx: null, master: null, muted: false, saw: null,
   ensure() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') { try { const r = this.ctx.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } return; }
+    if (typeof syncBgm === 'function' && state && state.mode === 'play' && !state.muted) syncBgm();
+    if (this.ctx) { if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') { try { const r = this.ctx.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } return; }
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -5092,11 +5093,20 @@ const bgmAudio = new Audio('bgm.mp3');
 bgmAudio.loop = true;
 bgmAudio.volume = 0.28;
 bgmAudio.preload = 'auto';
+bgmAudio.setAttribute('playsinline', '');
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+bgmAudio.addEventListener('ended', () => {
+  if (!state.muted && state.mode === 'play') {
+    try { bgmAudio.currentTime = 0; const p = bgmAudio.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
+});
 function syncBgm() {
   try {
     if (!state.muted && state.mode === 'play') {
-      const p = bgmAudio.play();
-      if (p && p.catch) p.catch(() => {});
+      if (bgmAudio.paused) {
+        const p = bgmAudio.play();
+        if (p && p.catch) p.catch(() => {});
+      }
     } else {
       bgmAudio.pause();
     }
@@ -7183,7 +7193,10 @@ function boot() {
   [0, 1, 2, 3].forEach((i) => { landmarks[i].group.visible = true; landmarks[i].buildT = 1; setLmScale(landmarks[i], 1); });
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 150));
-  document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveGame();
+    else { if (typeof Sfx !== 'undefined' && Sfx.ensure) Sfx.ensure(); if (typeof syncBgm === 'function') syncBgm(); }
+  });
   requestAnimationFrame(frame);
   /* 테스트 치트 바 (타이틀 '치트 모드' 버튼 또는 ?cheat=1 접속 시에만 표시) */
   (function initCheatBar() {
