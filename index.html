@@ -74,7 +74,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
 #stage:not(.touch) .hbtn:hover{ opacity:1; background:rgba(36,29,18,.62); }
 #stage:not(.touch) .hbtn.on{ opacity:.9; }
 #btnRotTitle{ position:absolute; top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); }
-#cheatBar{ position:absolute; top:calc(max(10px, env(safe-area-inset-top)) + 86px); left:max(10px, env(safe-area-inset-left));
+#cheatBar{ position:absolute; top:calc(max(10px, env(safe-area-inset-top)) + 108px); left:max(10px, env(safe-area-inset-left));
   display:none; flex-direction:column; gap:5px; pointer-events:auto; z-index:26; }
 #stage.playing #cheatBar.enabled{ display:flex; }
 .cbtn{ height:30px; padding:0 10px; border-radius:9px; background:rgba(40, 26, 12, 0.78); border:1px solid rgba(255,215,94,.55);
@@ -262,6 +262,7 @@ button{ font-family:inherit; border:none; background:none; color:inherit; cursor
       <div class="coin"><span id="coinVal">0</span><span class="unit">원</span></div>
       <div class="logs">통나무 <b id="logVal">0</b><span class="dim">/</span><span id="logMax">3</span></div>
       <div class="gear"><span id="gearTool">낡은 돌도끼</span><span class="sep">·</span><span id="gearCarry">맨손</span></div>
+      <div id="playTimeRow" class="gear" style="font-variant-numeric:tabular-nums;opacity:.85;">플레이 <span id="playTimeVal">00:00</span></div>
     </div>
     <div id="hudTC">
       <div id="objPill">
@@ -589,8 +590,8 @@ const state = {
   /* v11: 수레(Tier 2~5) 세우기/끌기 + 적재함 보관 상태 */
   cartLogs: 0, cartParked: false, cartPulling: false, cartTier: -1, cartHasSaved: false,
   cartX: 0, cartY: 0, cartZ: 0, cartYaw: 0, worldTimeOverride: null,
-  /* v12: 지게 통나무 · 픽업 트럭 운전 · 저장된 바닥 통나무 복원 목록 */
-  jigeLogs: 0, driving: false, driveSpeed: 0, driveSteer: 0, driveSaveAcc: 0, savedPickups: null,
+  /* v12: 지게 통나무 · 픽업 트럭 운전 · 저장된 바닥 통나무 복원 목록 · 플레이타임 */
+  jigeLogs: 0, driving: false, driveSpeed: 0, driveSteer: 0, driveSaveAcc: 0, savedPickups: null, playTime: 0,
 };
 
 function resetState() {
@@ -599,7 +600,7 @@ function resetState() {
   state.player = freshPlayer(); state.finished = false;
   state.cartLogs = 0; state.cartParked = false; state.cartPulling = false; state.cartTier = -1; state.cartHasSaved = false;
   state.cartX = 0; state.cartY = 0; state.cartZ = 0; state.cartYaw = 0;
-  state.jigeLogs = 0; state.driving = false; state.driveSpeed = 0; state.driveSteer = 0; state.driveSaveAcc = 0; state.savedPickups = null;
+  state.jigeLogs = 0; state.driving = false; state.driveSpeed = 0; state.driveSteer = 0; state.driveSaveAcc = 0; state.savedPickups = null; state.playTime = 0;
 }
 function handCap() { return HAND_CAP[clamp(state.str, 1, 6) - 1]; }
 function jigeCap() { return state.carry === 1 ? JIGE_CAP : 0; }
@@ -645,6 +646,7 @@ function saveGame() {
       z: Math.round((state.driving ? state.cartZ : state.player.z) * 100) / 100,
       yaw: Math.round((state.driving ? state.cartYaw : state.player.yaw) * 1000) / 1000,
       muted: state.muted ? 1 : 0,
+      playTime: Math.round(state.playTime || 0),
       /* v12: 바닥 통나무 [x, z, yaw] 목록 (소수 둘째 자리 반올림으로 콤팩트) */
       pickups: serializePickups(),
       /* v11: 수레 위치·방향·세워둠 여부·적재함 통나무 (+ v12: 트럭 운전 중 여부) */
@@ -5089,27 +5091,69 @@ ui.btnSound.addEventListener('click', () => { Sfx.ensure(); toggleSound(); });
 ui.btnRot.addEventListener('click', () => toggleRotate());
 ui.btnRotTitle.addEventListener('click', () => toggleRotate());
 
-const bgmAudio = new Audio('bgm.mp3');
-bgmAudio.loop = true;
-bgmAudio.volume = 0.28;
-bgmAudio.preload = 'auto';
-bgmAudio.setAttribute('playsinline', '');
+function fmtPlayTime(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  const pad = (n) => (n < 10 ? '0' : '') + n;
+  return h > 0 ? (h + ':' + pad(m) + ':' + pad(r)) : (pad(m) + ':' + pad(r));
+}
+let lastPlayTimeShown = -1;
+const playTimeEl = document.getElementById('playTimeVal');
+function updatePlayTimeUI() {
+  if (!playTimeEl) return;
+  const s = Math.floor(state.playTime || 0);
+  if (s === lastPlayTimeShown) return;
+  lastPlayTimeShown = s;
+  playTimeEl.textContent = fmtPlayTime(s);
+}
+/* 단일 Web Audio 컨텍스트에서 bgm.mp3 재생 (iPad Safari HTMLAudio 충돌·끊김 방지) */
+const bgmState = { buf: null, loading: false, src: null, gain: null };
+const bgmFallback = new Audio('bgm.mp3');
+bgmFallback.loop = true; bgmFallback.volume = 0.28; bgmFallback.preload = 'auto'; bgmFallback.setAttribute('playsinline', '');
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-bgmAudio.addEventListener('ended', () => {
-  if (!state.muted && state.mode === 'play') {
-    try { bgmAudio.currentTime = 0; const p = bgmAudio.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-  }
-});
+function loadBgmBuffer() {
+  if (bgmState.buf || bgmState.loading || !Sfx.ctx) return;
+  bgmState.loading = true;
+  fetch('bgm.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).then((ab) => {
+    if (!ab || !Sfx.ctx) { bgmState.loading = false; return; }
+    Sfx.ctx.decodeAudioData(ab, (buf) => {
+      bgmState.buf = buf; bgmState.loading = false;
+      try { bgmFallback.pause(); } catch (e) {}
+      syncBgm();
+    }, () => { bgmState.loading = false; });
+  }).catch(() => { bgmState.loading = false; });
+}
 function syncBgm() {
   try {
-    if (!state.muted && state.mode === 'play') {
-      if (bgmAudio.paused) {
-        const p = bgmAudio.play();
-        if (p && p.catch) p.catch(() => {});
-      }
-    } else {
-      bgmAudio.pause();
+    const wantPlay = !state.muted && state.mode === 'play';
+    if (!wantPlay) {
+      if (bgmState.src) { try { bgmState.src.stop(); bgmState.src.disconnect(); } catch (e) {} bgmState.src = null; }
+      try { bgmFallback.pause(); } catch (e) {}
+      return;
     }
+    if (Sfx.ctx) {
+      if (Sfx.ctx.state === 'suspended' || Sfx.ctx.state === 'interrupted') {
+        const r = Sfx.ctx.resume(); if (r && r.catch) r.catch(() => {});
+      }
+      if (!bgmState.buf) { loadBgmBuffer(); }
+      if (bgmState.buf) {
+        if (!bgmState.gain) {
+          bgmState.gain = Sfx.ctx.createGain();
+          bgmState.gain.gain.value = 0.30;
+          bgmState.gain.connect(Sfx.ctx.destination);
+        }
+        if (!bgmState.src) {
+          const src = Sfx.ctx.createBufferSource();
+          src.buffer = bgmState.buf;
+          src.loop = true;
+          src.connect(bgmState.gain);
+          src.start(0);
+          bgmState.src = src;
+        }
+        return;
+      }
+    }
+    if (bgmFallback.paused) { const p = bgmFallback.play(); if (p && p.catch) p.catch(() => {}); }
   } catch (e) {}
 }
 function toggleSound() {
@@ -5358,6 +5402,8 @@ function refreshWorldFromState() {
 function applyLoad(d) {
   resetState();
   state.money = Math.max(0, Math.round(+d.money || 0));
+  state.playTime = Math.max(0, +d.playTime || 0);
+  lastPlayTimeShown = -1; updatePlayTimeUI();
   state.tool = clamp(d.tool | 0, 0, 4);
   state.carry = clamp(d.carry | 0, 0, 5);
   state.str = clamp(d.str | 0, 1, 6);
@@ -6785,6 +6831,8 @@ function update(dt, t) {
   hudAcc += dt;
   if (hudAcc > 0.12) { hudAcc = 0; updateHud(); updateHint(); updateActionPrompt(); }
   if (state.mode === 'play') {
+    state.playTime = (state.playTime || 0) + dt;
+    updatePlayTimeUI();
     saveAcc += dt;
     if (saveAcc > 4.5) { saveAcc = 0; saveGame(); }
   }
